@@ -3,79 +3,332 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dikey Dizi Vitrini</title>
+  <title>Medusa Dikey Dizi</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-    body { background: #0d0f14; color: #f4f6fb; padding: 16px; }
-    .container { max-width: 900px; margin: 0 auto; }
-    h1 { font-size: 1.35rem; margin-bottom: 14px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
-    .card {
-      background: #171b24; border: 1px solid #262c3a; border-radius: 12px;
-      overflow: hidden; cursor: pointer; transition: transform 0.15s ease;
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
     }
-    .card:hover { transform: translateY(-2px); }
-    .poster { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; background: #222836; display: block; }
-    .card-body { padding: 10px; }
-    .title { font-size: 0.95rem; font-weight: 600; margin-bottom: 4px; }
-    .meta { font-size: 0.78rem; color: #9aa4b8; }
 
-    /* Oynatıcı Modal */
+    body {
+      background: #0b0d12;
+      color: #f3f5fa;
+      padding: 16px;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      background: #1a2030;
+      color: #9fb0d4;
+      border: 1px solid #2b354d;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .filter-btn {
+      background: #151923;
+      color: #b5c0d6;
+      border: 1px solid #252c3d;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .filter-btn.active {
+      background: #6366f1;
+      border-color: #818cf8;
+      color: #fff;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: #141822;
+      border: 1px solid #232a3b;
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: #4b5573;
+    }
+
+    .poster-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      background: #1c2230;
+    }
+
+    .poster {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cat-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(11, 13, 18, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f5;
+      font-size: 0.7rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .card-body {
+      padding: 10px;
+    }
+
+    .title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .meta {
+      font-size: 0.76rem;
+      color: #93a0b8;
+    }
+
+    /* Dikey Oynatıcı Modal */
     .modal {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.88);
-      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50;
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 11, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 100;
     }
-    .modal.active { display: flex; }
-    .player-box {
-      width: 100%; max-width: 420px; background: #141821;
-      border: 1px solid #2b3242; border-radius: 14px; padding: 12px;
+
+    .modal.active {
+      display: flex;
     }
-    .player-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
-    .player-title { font-size: 0.95rem; font-weight: 600; }
+
+    .player-shell {
+      width: 100%;
+      max-width: 410px;
+      background: #121620;
+      border: 1px solid #262e42;
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .player-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .player-title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .close-btn {
-      background: #252c3d; color: #fff; border: none; border-radius: 8px;
-      padding: 6px 10px; cursor: pointer; font-size: 0.85rem;
+      background: #202738;
+      color: #f3f5fa;
+      border: 1px solid #313b54;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
     }
+
     .screen {
-      width: 100%; aspect-ratio: 9 / 16; background: #000;
-      border-radius: 10px; overflow: hidden; margin-bottom: 10px; position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      background: #050608;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid #22293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
     }
-    .screen video, .screen iframe { width: 100%; height: 100%; border: 0; display: block; }
-    .episodes { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+
+    .screen video,
+    .screen iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    .placeholder-box {
+      padding: 20px;
+      color: #9aa7c0;
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    .nav-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .nav-btn {
+      background: #1b2130;
+      color: #e6ecf8;
+      border: 1px solid #2d3750;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .episodes {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
     .ep-btn {
-      background: #202636; color: #dce3f0; border: 1px solid #30394f;
-      border-radius: 8px; padding: 6px 12px; cursor: pointer; white-space: nowrap; font-size: 0.82rem;
+      background: #1a202e;
+      color: #cbd5e8;
+      border: 1px solid #2b344b;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      white-space: nowrap;
     }
-    .ep-btn.active { background: #4f46e5; border-color: #6366f1; color: #fff; }
-    .note { font-size: 0.76rem; color: #9aa4b8; margin-top: 8px; }
+
+    .ep-btn.active {
+      background: #6366f1;
+      border-color: #818cf8;
+      color: #fff;
+    }
+
+    .status {
+      font-size: 0.76rem;
+      color: #93a0b8;
+      min-height: 18px;
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>Kısa Dizi Kataloğu</h1>
-    <div id="seriesGrid" class="grid"></div>
+  <div class="app">
+    <div class="header">
+      <div class="brand">
+        <h1>Dikey Dizi Vitrini</h1>
+        <span id="seriesCount" class="badge">0 Dizi</span>
+      </div>
+      <div id="filters" class="filters"></div>
+    </div>
+
+    <div id="grid" class="grid"></div>
   </div>
 
-  <div id="playerModal" class="modal">
-    <div class="player-box">
+  <div id="modal" class="modal">
+    <div class="player-shell">
       <div class="player-top">
         <div id="modalTitle" class="player-title">Dizi</div>
-        <button id="closeModal" class="close-btn">Kapat</button>
+        <button id="closeBtn" class="close-btn">Kapat</button>
       </div>
+
       <div id="screen" class="screen"></div>
-      <div id="episodesBar" class="episodes"></div>
-      <div id="statusNote" class="note"></div>
+
+      <div class="nav-row">
+        <button id="prevEpBtn" class="nav-btn">← Önceki Bölüm</button>
+        <button id="nextEpBtn" class="nav-btn">Sonraki Bölüm →</button>
+      </div>
+
+      <div id="episodes" class="episodes"></div>
+      <div id="status" class="status"></div>
     </div>
   </div>
 
   <script>
-    // Buraya kendi dizi ve bölüm verilerini ekleyebilirsin.
+    const STORAGE_KEY = "medusa_dikey_dizi_ilerleme_v1";
+
+    // Dizi ve bölüm verilerini doğrudan buradan düzenleyebilirsin.
     // type: "mp4" veya "iframe"
     const SERIES_DATA = [
       {
-        id: "dizi-1",
-        title: "Örnek Dikey Dizi 1",
-        poster: "https://via.placeholder.com/360x640/1e2433/ffffff?text=Poster+1",
+        id: "gece-vardiyasi",
+        title: "Gece Vardiyası",
+        category: "Gerilim",
+        poster: "https://placehold.co/360x640/181d2a/ffffff?text=Gece+Vardiyasi",
+        episodes: [
+          { ep: 1, title: "1. Bölüm", type: "mp4", url: "" },
+          { ep: 2, title: "2. Bölüm", type: "mp4", url: "" },
+          { ep: 3, title: "3. Bölüm", type: "mp4", url: "" }
+        ]
+      },
+      {
+        id: "son-sinyal",
+        title: "Son Sinyal",
+        category: "Bilim Kurgu",
+        poster: "https://placehold.co/360x640/1f192e/ffffff?text=Son+Sinyal",
         episodes: [
           { ep: 1, title: "1. Bölüm", type: "mp4", url: "" },
           { ep: 2, title: "2. Bölüm", type: "mp4", url: "" }
@@ -83,79 +336,167 @@
       }
     ];
 
-    const seriesGrid = document.getElementById("seriesGrid");
-    const playerModal = document.getElementById("playerModal");
-    const modalTitle = document.getElementById("modalTitle");
-    const screen = document.getElementById("screen");
-    const episodesBar = document.getElementById("episodesBar");
-    const statusNote = document.getElementById("statusNote");
-    const closeModal = document.getElementById("closeModal");
+    let activeCategory = "Tümü";
+    let currentSeries = null;
+    let currentEpIndex = 0;
 
-    function renderSeries() {
-      seriesGrid.innerHTML = "";
-      SERIES_DATA.forEach((series) => {
+    const gridEl = document.getElementById("grid");
+    const filtersEl = document.getElementById("filters");
+    const countEl = document.getElementById("seriesCount");
+    const modalEl = document.getElementById("modal");
+    const modalTitleEl = document.getElementById("modalTitle");
+    const screenEl = document.getElementById("screen");
+    const episodesEl = document.getElementById("episodes");
+    const statusEl = document.getElementById("status");
+    const prevEpBtn = document.getElementById("prevEpBtn");
+    const nextEpBtn = document.getElementById("nextEpBtn");
+    const closeBtn = document.getElementById("closeBtn");
+
+    function loadProgress() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function saveProgress(seriesId, epIndex) {
+      const progress = loadProgress();
+      progress[seriesId] = epIndex;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    }
+
+    function init() {
+      countEl.textContent = `${SERIES_DATA.length} Dizi`;
+      renderFilters();
+      renderGrid();
+    }
+
+    function renderFilters() {
+      const categories = ["Tümü", ...new Set(SERIES_DATA.map((s) => s.category || "Genel"))];
+      filtersEl.innerHTML = "";
+
+      categories.forEach((cat) => {
+        const btn = document.createElement("button");
+        btn.className = `filter-btn ${cat === activeCategory ? "active" : ""}`;
+        btn.textContent = cat;
+        btn.addEventListener("click", () => {
+          activeCategory = cat;
+          renderFilters();
+          renderGrid();
+        });
+        filtersEl.appendChild(btn);
+      });
+    }
+
+    function renderGrid() {
+      const progress = loadProgress();
+      const filtered =
+        activeCategory === "Tümü"
+          ? SERIES_DATA
+          : SERIES_DATA.filter((s) => (s.category || "Genel") === activeCategory);
+
+      gridEl.innerHTML = "";
+      filtered.forEach((series) => {
+        const savedEp = progress[series.id] || 0;
         const card = document.createElement("div");
         card.className = "card";
         card.innerHTML = `
-          <img class="poster" src="${series.poster}" alt="${series.title}" />
+          <div class="poster-wrap">
+            <img class="poster" src="${series.poster}" alt="${series.title}" loading="lazy" />
+            <span class="cat-tag">${series.category || "Genel"}</span>
+          </div>
           <div class="card-body">
             <div class="title">${series.title}</div>
-            <div class="meta">${series.episodes.length} Bölüm</div>
+            <div class="meta">${series.episodes.length} Bölüm • Kaldığın: ${savedEp + 1}. Böl.</div>
           </div>
         `;
-        card.addEventListener("click", () => openSeries(series, 0));
-        seriesGrid.appendChild(card);
+        card.addEventListener("click", () => openSeries(series, savedEp));
+        gridEl.appendChild(card);
       });
     }
 
     function openSeries(series, epIndex) {
-      playerModal.classList.add("active");
-      playEpisode(series, epIndex);
+      currentSeries = series;
+      const safeIndex = Math.max(0, Math.min(epIndex, series.episodes.length - 1));
+      modalEl.classList.add("active");
+      playEpisode(safeIndex);
     }
 
-    function playEpisode(series, epIndex) {
-      const ep = series.episodes[epIndex];
-      modalTitle.textContent = `${series.title} - ${ep.title}`;
-      statusNote.textContent = "";
+    function playEpisode(epIndex) {
+      if (!currentSeries || !currentSeries.episodes.length) return;
+      currentEpIndex = epIndex;
+      const ep = currentSeries.episodes[epIndex];
+      saveProgress(currentSeries.id, epIndex);
+
+      modalTitleEl.textContent = `${currentSeries.title} — ${ep.title}`;
+      statusEl.textContent = "";
+
+      prevEpBtn.disabled = epIndex <= 0;
+      nextEpBtn.disabled = epIndex >= currentSeries.episodes.length - 1;
 
       if (!ep.url) {
-        screen.innerHTML = "";
-        statusNote.textContent = "Bu bölüm için henüz video URL eklenmemiş.";
-      } else if (ep.type === "iframe") {
-        screen.innerHTML = `<iframe src="${ep.url}" allowfullscreen></iframe>`;
-      } else {
-        screen.innerHTML = `
-          <video controls autoplay playsinline src="${ep.url}"></video>
+        screenEl.innerHTML = `
+          <div class="placeholder-box">
+            <strong>${ep.title}</strong> için henüz video bağlantısı eklenmemiş.<br />
+            <code>SERIES_DATA</code> içindeki <code>url</code> alanına bağlantı ekleyebilirsin.
+          </div>
         `;
-        const vid = screen.querySelector("video");
-        vid.addEventListener("error", () => {
-          statusNote.textContent = "Video yüklenemedi; bağlantı süresi dolmuş veya erişim engellenmiş olabilir.";
+        statusEl.textContent = "Bağlantı bekleniyor.";
+      } else if (ep.type === "iframe") {
+        screenEl.innerHTML = `<iframe src="${ep.url}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
+      } else {
+        screenEl.innerHTML = `<video id="videoPlayer" controls autoplay playsinline src="${ep.url}"></video>`;
+        const videoEl = document.getElementById("videoPlayer");
+        videoEl.addEventListener("ended", () => {
+          if (currentEpIndex < currentSeries.episodes.length - 1) {
+            statusEl.textContent = "Bölüm bitti, sıradaki bölüme geçiliyor...";
+            playEpisode(currentEpIndex + 1);
+          } else {
+            statusEl.textContent = "Dizinin son bölümüne ulaştın.";
+          }
+        });
+        videoEl.addEventListener("error", () => {
+          statusEl.textContent = "Video açılamadı; bağlantı süresi dolmuş veya erişim engellenmiş olabilir.";
         });
       }
 
-      episodesBar.innerHTML = "";
-      series.episodes.forEach((item, idx) => {
+      renderEpisodesBar();
+    }
+
+    function renderEpisodesBar() {
+      episodesEl.innerHTML = "";
+      currentSeries.episodes.forEach((item, idx) => {
         const btn = document.createElement("button");
-        btn.className = `ep-btn ${idx === idx && idx === epIndex ? "active" : ""}`;
+        btn.className = `ep-btn ${idx === currentEpIndex ? "active" : ""}`;
         btn.textContent = item.title;
-        btn.addEventListener("click", () => playEpisode(series, idx));
-        episodesBar.appendChild(btn);
+        btn.addEventListener("click", () => playEpisode(idx));
+        episodesEl.appendChild(btn);
       });
     }
 
-    closeModal.addEventListener("click", () => {
-      playerModal.classList.remove("active");
-      screen.innerHTML = "";
+    function closeModal() {
+      modalEl.classList.remove("active");
+      screenEl.innerHTML = "";
+      renderGrid();
+    }
+
+    prevEpBtn.addEventListener("click", () => {
+      if (currentEpIndex > 0) playEpisode(currentEpIndex - 1);
     });
 
-    playerModal.addEventListener("click", (e) => {
-      if (e.target === playerModal) {
-        playerModal.classList.remove("active");
-        screen.innerHTML = "";
+    nextEpBtn.addEventListener("click", () => {
+      if (currentSeries && currentEpIndex < currentSeries.episodes.length - 1) {
+        playEpisode(currentEpIndex + 1);
       }
     });
 
-    renderSeries();
+    closeBtn.addEventListener("click", closeModal);
+    modalEl.addEventListener("click", (e) => {
+      if (e.target === modalEl) closeModal();
+    });
+
+    init();
   </script>
 </body>
-  </html>
+</html>
