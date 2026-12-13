@@ -35,13 +35,19 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .brand h1 {
-      font-size: 1.35rem;
+      font-size: 1.3rem;
       font-weight: 700;
-      letter-spacing: 0.2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .badge {
@@ -49,8 +55,19 @@
       background: #1a2030;
       color: #9fb0d4;
       border: 1px solid #2b354d;
-      padding: 4px 10px;
+      padding: 5px 10px;
       border-radius: 999px;
+    }
+
+    .ai-open-btn {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff;
+      border: none;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
     }
 
     .filters {
@@ -141,7 +158,7 @@
       color: #93a0b8;
     }
 
-    /* Dikey Oynatıcı Modal */
+    /* Ortak Modal */
     .modal {
       position: fixed;
       inset: 0;
@@ -151,22 +168,25 @@
       justify-content: center;
       padding: 12px;
       z-index: 100;
+      overflow-y: auto;
     }
 
     .modal.active {
       display: flex;
     }
 
-    .player-shell {
+    .player-shell, .wizard-shell {
       width: 100%;
-      max-width: 410px;
+      max-width: 430px;
       background: #121620;
       border: 1px solid #262e42;
       border-radius: 18px;
-      padding: 12px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 10px;
+      max-height: 94vh;
+      overflow-y: auto;
     }
 
     .player-top {
@@ -177,8 +197,8 @@
     }
 
     .player-title {
-      font-size: 0.92rem;
-      font-weight: 600;
+      font-size: 0.95rem;
+      font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -218,7 +238,7 @@
     .placeholder-box {
       padding: 20px;
       color: #9aa7c0;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       line-height: 1.5;
     }
 
@@ -273,6 +293,95 @@
       color: #93a0b8;
       min-height: 18px;
     }
+
+    /* Akıllı Dizi Ekleme Asistanı Formları */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      background: #191f2e;
+      color: #a9b5ce;
+      border: 1px solid #2a334a;
+      border-radius: 8px;
+      padding: 7px 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #4f46e5;
+      color: #fff;
+      border-color: #6366f1;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.78rem;
+      color: #b4c0d8;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      background: #0d1017;
+      color: #f3f5fa;
+      border: 1px solid #2b344b;
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-size: 0.84rem;
+      outline: none;
+    }
+
+    .field textarea {
+      min-height: 110px;
+      resize: vertical;
+      font-family: monospace;
+      font-size: 0.78rem;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .primary-btn {
+      background: #6366f1;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .secondary-btn {
+      background: #1f2738;
+      color: #dce4f5;
+      border: 1px solid #323e59;
+      border-radius: 10px;
+      padding: 9px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .hint {
+      font-size: 0.75rem;
+      color: #8f9bb3;
+      line-height: 1.4;
+    }
   </style>
 </head>
 <body>
@@ -280,7 +389,10 @@
     <div class="header">
       <div class="brand">
         <h1>Dikey Dizi Vitrini</h1>
-        <span id="seriesCount" class="badge">0 Dizi</span>
+        <div class="header-actions">
+          <span id="seriesCount" class="badge">0 Dizi</span>
+          <button id="openWizardBtn" class="ai-open-btn">+ Akıllı Dizi Ekle</button>
+        </div>
       </div>
       <div id="filters" class="filters"></div>
     </div>
@@ -288,6 +400,7 @@
     <div id="grid" class="grid"></div>
   </div>
 
+  <!-- Dikey Video Oynatıcı -->
   <div id="modal" class="modal">
     <div class="player-shell">
       <div class="player-top">
@@ -307,11 +420,90 @@
     </div>
   </div>
 
+  <!-- Akıllı Dizi Ekleme Asistanı -->
+  <div id="wizardModal" class="modal">
+    <div class="wizard-shell">
+      <div class="player-top">
+        <div class="player-title">Akıllı Dizi & Bölüm Botu</div>
+        <button id="closeWizardBtn" class="close-btn">Kapat</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="smart">1. Akıllı Ayıkla</button>
+        <button class="tab-btn" data-tab="pattern">2. Seri Üret</button>
+        <button class="tab-btn" data-tab="export">3. Kodu Al</button>
+      </div>
+
+      <!-- Ortak Dizi Bilgileri -->
+      <div id="commonFields" style="display:flex; flex-direction:column; gap:8px;">
+        <div class="row-2">
+          <div class="field">
+            <label>Dizi Adı</label>
+            <input id="wizTitle" type="text" placeholder="Örn: Milyarderin Sırrı" />
+          </div>
+          <div class="field">
+            <label>Kategori</label>
+            <input id="wizCat" type="text" value="Dram" placeholder="Dram, Gerilim..." />
+          </div>
+        </div>
+        <div class="field">
+          <label>Kapak Görseli URL (Boş bırakırsan otomatik kapak yapar)</label>
+          <input id="wizPoster" type="text" placeholder="https://..." />
+        </div>
+      </div>
+
+      <!-- Sekme 1: Karmaşık Metinden Link Ayıklama -->
+      <div id="tab-smart" class="tab-panel" style="display:flex; flex-direction:column; gap:8px;">
+        <div class="field">
+          <label>Karmaşık Linkleri veya Sayfa Metnini Yapıştır</label>
+          <textarea id="smartInput" placeholder="Buraya alt alta 50 tane link veya kopyaladığın karmaşık yazıyı yapıştır; bot içindeki tüm video/embed linklerini otomatik bulup 1. Bölüm, 2. Bölüm diye sıraya dizer..."></textarea>
+        </div>
+        <button id="smartBuildBtn" class="primary-btn">Linkleri Ayıkla ve Diziye Ekle</button>
+        <div id="smartMsg" class="hint">İpucu: Linklerin içinde .mp4 veya .m3u8 geçiyorsa doğrudan video oynatıcıda, diğer URL'ler iframe oynatıcıda açılır.</div>
+      </div>
+
+      <!-- Sekme 2: Tek Şablondan Seri Bölüm Üretme -->
+      <div id="tab-pattern" class="tab-panel" style="display:none; flex-direction:column; gap:8px;">
+        <div class="field">
+          <label>Bölüm Link Şablonu (Bölüm numarası yerine {n} yaz)</label>
+          <input id="patternUrl" type="text" placeholder="https://ornek.com/dizi/bolum-{n}.mp4" />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Başlangıç Bölümü</label>
+            <input id="patternStart" type="number" value="1" min="1" />
+          </div>
+          <div class="field">
+            <label>Bitiş Bölümü</label>
+            <input id="patternEnd" type="number" value="20" min="1" max="200" />
+          </div>
+        </div>
+        <button id="patternBuildBtn" class="primary-btn">Tüm Bölümleri Otomatik Üret</button>
+        <div id="patternMsg" class="hint">Tek tıkla 1'den 20'ye (veya 100'e) kadar bütün bölümleri saniyeler içinde oluşturur.</div>
+      </div>
+
+      <!-- Sekme 3: Kodu Dışa Aktar / Kalıcı Yap -->
+      <div id="tab-export" class="tab-panel" style="display:none; flex-direction:column; gap:8px;">
+        <div class="hint">
+          Eklediğin diziler şu an tarayıcında kayıtlı. Arkadaşlarının da görmesi için aşağıdaki kodu kopyalayıp <code>index.html</code> içindeki <code>SERIES_DATA</code> listesinin yerine yapıştır:
+        </div>
+        <div class="field">
+          <textarea id="exportBox" readonly></textarea>
+        </div>
+        <div class="row-2">
+          <button id="copyExportBtn" class="primary-btn">Kodu Kopyala</button>
+          <button id="clearCustomBtn" class="secondary-btn">Eklediklerimi Sıfırla</button>
+        </div>
+        <div id="exportMsg" class="hint"></div>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = "medusa_dikey_dizi_ilerleme_v1";
+    const CUSTOM_SERIES_KEY = "medusa_eklenen_diziler_v1";
 
-    // Dizi ve bölüm verilerini doğrudan buradan düzenleyebilirsin.
-    // type: "mp4" veya "iframe"
+    // Kalıcı diziler (Dışa aktardığın kodu buraya yapıştırabilirsin)
     const SERIES_DATA = [
       {
         id: "gece-vardiyasi",
@@ -352,6 +544,22 @@
     const nextEpBtn = document.getElementById("nextEpBtn");
     const closeBtn = document.getElementById("closeBtn");
 
+    function loadCustomSeries() {
+      try {
+        return JSON.parse(localStorage.getItem(CUSTOM_SERIES_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCustomSeries(list) {
+      localStorage.setItem(CUSTOM_SERIES_KEY, JSON.stringify(list));
+    }
+
+    function getAllSeries() {
+      return [...loadCustomSeries(), ...SERIES_DATA];
+    }
+
     function loadProgress() {
       try {
         return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
@@ -367,13 +575,14 @@
     }
 
     function init() {
-      countEl.textContent = `${SERIES_DATA.length} Dizi`;
-      renderFilters();
-      renderGrid();
+      const all = getAllSeries();
+      countEl.textContent = `${all.length} Dizi`;
+      renderFilters(all);
+      renderGrid(all);
     }
 
-    function renderFilters() {
-      const categories = ["Tümü", ...new Set(SERIES_DATA.map((s) => s.category || "Genel"))];
+    function renderFilters(all) {
+      const categories = ["Tümü", ...new Set(all.map((s) => s.category || "Genel"))];
       filtersEl.innerHTML = "";
 
       categories.forEach((cat) => {
@@ -382,19 +591,19 @@
         btn.textContent = cat;
         btn.addEventListener("click", () => {
           activeCategory = cat;
-          renderFilters();
-          renderGrid();
+          renderFilters(all);
+          renderGrid(all);
         });
         filtersEl.appendChild(btn);
       });
     }
 
-    function renderGrid() {
+    function renderGrid(all) {
       const progress = loadProgress();
       const filtered =
         activeCategory === "Tümü"
-          ? SERIES_DATA
-          : SERIES_DATA.filter((s) => (s.category || "Genel") === activeCategory);
+          ? all
+          : all.filter((s) => (s.category || "Genel") === activeCategory);
 
       gridEl.innerHTML = "";
       filtered.forEach((series) => {
@@ -439,7 +648,7 @@
         screenEl.innerHTML = `
           <div class="placeholder-box">
             <strong>${ep.title}</strong> için henüz video bağlantısı eklenmemiş.<br />
-            <code>SERIES_DATA</code> içindeki <code>url</code> alanına bağlantı ekleyebilirsin.
+            Sağ üstteki <strong>+ Akıllı Dizi Ekle</strong> butonundan toplu link ekleyebilirsin.
           </div>
         `;
         statusEl.textContent = "Bağlantı bekleniyor.";
@@ -478,7 +687,7 @@
     function closeModal() {
       modalEl.classList.remove("active");
       screenEl.innerHTML = "";
-      renderGrid();
+      init();
     }
 
     prevEpBtn.addEventListener("click", () => {
@@ -496,7 +705,21 @@
       if (e.target === modalEl) closeModal();
     });
 
-    init();
-  </script>
-</body>
-</html>
+    // --- Akıllı Dizi & Bölüm Botu Mantığı ---
+    const wizardModal = document.getElementById("wizardModal");
+    const openWizardBtn = document.getElementById("openWizardBtn");
+    const closeWizardBtn = document.getElementById("closeWizardBtn");
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const commonFields = document.getElementById("commonFields");
+
+    openWizardBtn.addEventListener("click", () => {
+      wizardModal.classList.add("active");
+      refreshExportBox();
+    });
+
+    closeWizardBtn.addEventListener("click", () => {
+      wizardModal.classList.remove("active");
+    });
+
+    wizardModal.addEventListener("click", (e) => {
+      if (e.target === wizardModal) w
