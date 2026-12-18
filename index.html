@@ -30,7 +30,6 @@
 
   <script type="module">
     const statusEl = document.getElementById('status');
-
     const THREE = await import('https://esm.sh/three@0.128.0');
     const { GLTFLoader } = await import('https://esm.sh/three@0.128.0/examples/jsm/loaders/GLTFLoader.js');
 
@@ -59,13 +58,11 @@
     const world = new THREE.Group();
     scene.add(world);
 
-    // Taban zemin (taş/bazalt tonlu)
     const groundMat = new THREE.MeshStandardMaterial({ color: 0x1b2230, roughness: 0.9, metalness: 0.1 });
     const ground = new THREE.Mesh(new THREE.CylinderGeometry(58, 64, 3, 36), groundMat);
     ground.position.y = -1.5;
     world.add(ground);
 
-    // Merkez rünlü sunak halkaları
     const stoneMat = new THREE.MeshStandardMaterial({ color: 0x2c3648, roughness: 0.8, metalness: 0.2 });
     const glowMat = new THREE.MeshStandardMaterial({ color: 0x38b6ff, emissive: 0x1c7ed6, emissiveIntensity: 1.6, roughness: 0.3 });
 
@@ -78,7 +75,6 @@
     ring.position.y = 0.25;
     world.add(ring);
 
-    // Çevre harabe sütunlar & kayalar
     const pillarGeo = new THREE.BoxGeometry(2.8, 12, 2.8);
     const rockGeo = new THREE.DodecahedronGeometry(3.4, 0);
 
@@ -101,7 +97,6 @@
       world.add(rock);
     }
 
-    // Dışarıdan .glb parça gelirse sessizce sahneye ekle
     const loader = new GLTFLoader();
     const parts = [
       { file: './assets/map/zemin.glb',   pos: [0, 0, 0],     scale: 1,   rotY: 0 },
