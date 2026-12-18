@@ -9,8 +9,8 @@
     body { margin: 0; overflow: hidden; background: #070a10; color: #e8eef8; font-family: system-ui, sans-serif; }
     #hud {
       position: fixed; left: 10px; top: 10px; z-index: 10;
-      background: rgba(8, 12, 20, 0.82); border: 1px solid rgba(255,255,255,0.12);
-      padding: 10px 12px; border-radius: 8px; font-size: 12px; max-width: 280px;
+      background: rgba(8, 12, 20, 0.85); border: 1px solid rgba(255,255,255,0.14);
+      padding: 10px 12px; border-radius: 8px; font-size: 12px; max-width: 300px;
     }
     #hud b { display: block; margin-bottom: 6px; color: #9ec5ff; }
     .row { display: flex; gap: 6px; margin-top: 6px; }
@@ -18,26 +18,36 @@
       flex: 1; background: #1c283d; color: #fff; border: 1px solid #354b70;
       padding: 6px 8px; border-radius: 6px; font-size: 11px; cursor: pointer;
     }
-    button:active { transform: scale(0.98); }
-    #log { margin-top: 6px; opacity: 0.85; line-height: 1.35; }
+    #log { margin-top: 6px; opacity: 0.9; line-height: 1.35; word-break: break-word; }
   </style>
 </head>
 <body>
   <div id="hud">
     <b>Map Birleştirici (Test)</b>
-    <div id="log">Sahne hazır.</div>
+    <div id="log">Başlatılıyor...</div>
     <div class="row">
       <button id="camUp">Kamera +Y</button>
       <button id="camReset">Sıfırla</button>
     </div>
   </div>
 
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js"
+      }
+    }
+  </script>
+
   <script type="module">
-    import * as THREE from 'https://unpkg.com/three@0.128.0/build/three.module.js';
-    import { GLTFLoader } from 'https://unpkg.com/three@0.128.0/examples/jsm/loaders/GLTFLoader.js';
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/loaders/GLTFLoader.js';
 
     const logEl = document.getElementById('log');
     const log = (msg) => { logEl.textContent = msg; };
+
+    addEventListener('error', (e) => log('Hata: ' + (e.message || e.filename)));
+    addEventListener('unhandledrejection', (e) => log('Promise Hata: ' + e.reason));
 
     const MAP_PARTS = [
       { name: 'zemin',   file: './assets/map/zemin.glb',   pos: [0, 0, 0],     scale: 1,   rotY: 0 },
@@ -47,11 +57,11 @@
     ];
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x070a10);
-    scene.fog = new THREE.FogExp2(0x090e17, 0.014);
+    scene.background = new THREE.Color(0x0b101b);
+    scene.fog = new THREE.FogExp2(0x0b101b, 0.008);
 
-    const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.5, 600);
-    const defaultCam = { x: 0, y: 24, z: 38 };
+    const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.5, 800);
+    const defaultCam = { x: 0, y: 26, z: 42 };
     camera.position.set(defaultCam.x, defaultCam.y, defaultCam.z);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -59,13 +69,12 @@
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     document.body.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0x7c9ad1, 0x141822, 1.1));
-    const sun = new THREE.DirectionalLight(0xffdfb8, 1.7);
+    scene.add(new THREE.HemisphereLight(0x9bb8eb, 0x1b2232, 1.3));
+    const sun = new THREE.DirectionalLight(0xffe6c7, 1.8);
     sun.position.set(35, 55, 25);
     scene.add(sun);
 
-    // Dosya yokken alanın ölçeğini görmek için geçici referans ızgara
-    const grid = new THREE.GridHelper(120, 24, 0x2a3b57, 0x141c2b);
+    const grid = new THREE.GridHelper(140, 28, 0x4c6fa8, 0x22324d);
     scene.add(grid);
 
     const worldGroup = new THREE.Group();
@@ -73,6 +82,9 @@
 
     const loader = new GLTFLoader();
     let loadedCount = 0;
+    let missingCount = 0;
+
+    log('Sahne aktif. Parçalar kontrol ediliyor...');
 
     for (const part of MAP_PARTS) {
       loader.load(
@@ -89,12 +101,14 @@
         },
         undefined,
         () => {
-          log(`GLB yok (referans sahne açık): ${part.file}`);
+          missingCount++;
+          if (loadedCount === 0) {
+            log(`Izgara aktif (${missingCount} GLB eksik)`);
+          }
         }
       );
     }
 
-    // Tek parmakla sürükleyerek sahneyi gezme
     let dragging = false, prevX = 0, prevY = 0;
     renderer.domElement.addEventListener('pointerdown', (e) => { dragging = true; prevX = e.clientX; prevY = e.clientY; });
     addEventListener('pointerup', () => dragging = false);
@@ -109,7 +123,7 @@
     });
 
     document.getElementById('camUp').onclick = () => {
-      camera.position.y += 8;
+      camera.position.y += 10;
       camera.lookAt(0, 0, 0);
     };
     document.getElementById('camReset').onclick = () => {
