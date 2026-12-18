@@ -1,354 +1,134 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Medusa 00:00 Otomatik İçerik Motoru</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Map Birleştirici</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: #090c12; color: #f3f6fc; padding: 16px; min-height: 100vh; }
-    .app { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-    .topbar {
-      background: #121722; border: 1px solid #242d42; border-radius: 16px;
-      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow: hidden; background: #070a10; color: #e8eef8; font-family: system-ui, sans-serif; }
+    #hud {
+      position: fixed; left: 10px; top: 10px; z-index: 10;
+      background: rgba(8, 12, 20, 0.82); border: 1px solid rgba(255,255,255,0.12);
+      padding: 10px 12px; border-radius: 8px; font-size: 12px; max-width: 280px;
     }
-    .top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    h1 { font-size: 1.2rem; font-weight: 700; }
-    .pill {
-      font-size: 0.76rem; padding: 5px 10px; border-radius: 999px;
-      background: #1a2234; color: #9fb4dc; border: 1px solid #2c3854;
-    }
-    .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    #hud b { display: block; margin-bottom: 6px; color: #9ec5ff; }
+    .row { display: flex; gap: 6px; margin-top: 6px; }
     button {
-      border: none; border-radius: 10px; padding: 9px 13px; font-size: 0.82rem;
-      font-weight: 600; cursor: pointer; transition: opacity 0.15s ease;
+      flex: 1; background: #1c283d; color: #fff; border: 1px solid #354b70;
+      padding: 6px 8px; border-radius: 6px; font-size: 11px; cursor: pointer;
     }
-    button:hover { opacity: 0.92; }
-    .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; }
-    .btn-secondary { background: #1c2436; color: #e2e8f6; border: 1px solid #2f3b57; }
-    .btn-danger { background: #2a1720; color: #fda4af; border: 1px solid #5c2438; }
-
-    .api-box {
-      display: grid; grid-template-columns: 1fr auto; gap: 8px;
-    }
-    input, select {
-      background: #0b0e15; color: #f3f6fc; border: 1px solid #28324a;
-      border-radius: 10px; padding: 9px 11px; font-size: 0.82rem; outline: none;
-    }
-    .status-bar { font-size: 0.78rem; color: #9aa8c4; line-height: 1.4; }
-
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
-    .card {
-      background: #121722; border: 1px solid #232b3e; border-radius: 14px;
-      overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
-    }
-    .poster { width: 100%; aspect-ratio: 9 / 14; object-fit: cover; display: block; background: #192030; }
-    .card-body { padding: 11px; display: flex; flex-direction: column; gap: 6px; }
-    .tag { font-size: 0.7rem; color: #a5b4fc; font-weight: 600; }
-    .title { font-size: 0.95rem; font-weight: 700; }
-    .desc { font-size: 0.78rem; color: #a7b4cc; line-height: 1.38; }
-    .reason {
-      font-size: 0.74rem; color: #c4b5fd; background: rgba(99, 102, 241, 0.12);
-      border: 1px solid rgba(129, 140, 248, 0.25); border-radius: 8px; padding: 7px;
-      line-height: 1.35;
-    }
-    .ep-list { font-size: 0.73rem; color: #8c9bb6; }
+    button:active { transform: scale(0.98); }
+    #log { margin-top: 6px; opacity: 0.85; line-height: 1.35; }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="topbar">
-      <div class="top-row">
-        <h1>00:00 Otomatik Film & Dizi Motoru</h1>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <span id="clockPill" class="pill">Saat: --:--:--</span>
-          <span id="nextRunPill" class="pill">Sonraki 00:00: hesaplanıyor</span>
-          <span id="countPill" class="pill">0 İçerik</span>
-        </div>
-      </div>
-
-      <div class="api-box">
-        <input id="geminiKeyInput" type="password" placeholder="İsteğe bağlı: Ücretsiz Gemini API Key (boş bırakırsan yerel farklılaştırıcı motor çalışır)" />
-        <button id="saveKeyBtn" class="btn-secondary">Anahtarı Kaydet</button>
-      </div>
-
-      <div class="controls">
-        <button id="runNowBtn" class="btn-primary">Şimdi Yeni Farklı İçerik Üret (00:00 Tetikle)</button>
-        <button id="exportJsonBtn" class="btn-secondary">Katalog JSON Kopyala</button>
-        <button id="resetBtn" class="btn-danger">Geçmişi ve Kataloğu Sıfırla</button>
-      </div>
-
-      <div id="statusBar" class="status-bar">Zamanlayıcı aktif: Her gece 00:00'da daha önce eklenmemiş yeni film/dizi üretir.</div>
+  <div id="hud">
+    <b>Map Birleştirici (Test)</b>
+    <div id="log">Sahne hazır.</div>
+    <div class="row">
+      <button id="camUp">Kamera +Y</button>
+      <button id="camReset">Sıfırla</button>
     </div>
-
-    <div id="catalogGrid" class="grid"></div>
   </div>
 
-  <script>
-    const CATALOG_KEY = "medusa_auto_catalog_v1";
-    const USED_TITLES_KEY = "medusa_used_titles_v1";
-    const LAST_RUN_DATE_KEY = "medusa_last_midnight_run_v1";
-    const GEMINI_KEY_STORAGE = "medusa_gemini_api_key_v1";
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.128.0/build/three.module.js';
+    import { GLTFLoader } from 'https://unpkg.com/three@0.128.0/examples/jsm/loaders/GLTFLoader.js';
 
-    const THEMES = [
-      "Sistem Bug'ı & Komedi Aksiyon",
-      "Gece Vardiyası Gerilim",
-      "Siber Zaman Yolculuğu",
-      "Yeraltı Arenası & Aksiyon",
-      "Absürt Ofis/Okul Komedisi",
-      "Gizemli Sinyal & Bilim Kurgu"
+    const logEl = document.getElementById('log');
+    const log = (msg) => { logEl.textContent = msg; };
+
+    const MAP_PARTS = [
+      { name: 'zemin',   file: './assets/map/zemin.glb',   pos: [0, 0, 0],     scale: 1,   rotY: 0 },
+      { name: 'harabe1', file: './assets/map/harabe1.glb', pos: [-18, 0, -12], scale: 1,   rotY: 0.5 },
+      { name: 'kaya1',   file: './assets/map/kaya1.glb',   pos: [22, 0, 10],   scale: 1.2, rotY: 2.1 },
+      { name: 'sunak',   file: './assets/map/sunak.glb',   pos: [0, 0.2, 0],   scale: 1,   rotY: 0 }
     ];
 
-    const PREFIXES = ["Gölge", "Kaos", "Sıfır", "Turbo", "Kayıp", "Son", "Hiper", "Gizli", "Çılgın", "Demir"];
-    const NOUNS = ["Prototipi", "Vardiyası", "Kodu", "Operasyonu", "Arenası", "Dosyası", "Döngüsü", "İstasyonu", "Seviyesi", "Sırrı"];
-    const TWISTS = [
-      "Ana karakter sistemdeki bir açık yüzünden 100 kat güçleniyor ama yan etkileri kahkahaya boğuyor.",
-      "Gece yarısı gelen şifreli sinyal tüm kuralları altüst ediyor ve ekip zamana karşı yarışa giriyor.",
-      "Basit bir görev sandıkları iş, şehir altındaki gizli bir turnuvaya dönüşüyor.",
-      "Yanlışlıkla açılan bir arayüz herkesin istatistiklerini ekrana yansıtıyor."
-    ];
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070a10);
+    scene.fog = new THREE.FogExp2(0x090e17, 0.014);
 
-    function getTodayKey() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, "0");
-      const d = String(now.getDate()).padStart(2, "0");
-      return `${y}-${m}-${d}`;
-    }
+    const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.5, 600);
+    const defaultCam = { x: 0, y: 24, z: 38 };
+    camera.position.set(defaultCam.x, defaultCam.y, defaultCam.z);
 
-    function loadJSON(key, fallback) {
-      try {
-        return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback));
-      } catch {
-        return fallback;
-      }
-    }
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
 
-    function saveJSON(key, val) {
-      localStorage.setItem(key, JSON.stringify(val));
-    }
+    scene.add(new THREE.HemisphereLight(0x7c9ad1, 0x141822, 1.1));
+    const sun = new THREE.DirectionalLight(0xffdfb8, 1.7);
+    sun.position.set(35, 55, 25);
+    scene.add(sun);
 
-    function pickUniqueTitle(usedSet) {
-      for (let attempt = 0; attempt < 150; attempt++) {
-        const p = PREFIXES[Math.floor(Math.random() * PREFIXES.length)];
-        const n = NOUNS[Math.floor(Math.random() * NOUNS.length)];
-        const suffix = attempt > 40 ? ` #${Math.floor(10 + Math.random() * 89)}` : "";
-        const candidate = `${p} ${n}${suffix}`;
-        if (!usedSet.has(candidate.toLowerCase())) {
-          return candidate;
+    // Dosya yokken alanın ölçeğini görmek için geçici referans ızgara
+    const grid = new THREE.GridHelper(120, 24, 0x2a3b57, 0x141c2b);
+    scene.add(grid);
+
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    const loader = new GLTFLoader();
+    let loadedCount = 0;
+
+    for (const part of MAP_PARTS) {
+      loader.load(
+        part.file,
+        (gltf) => {
+          const obj = gltf.scene;
+          obj.name = part.name;
+          obj.position.set(...part.pos);
+          obj.scale.setScalar(part.scale);
+          obj.rotation.y = part.rotY;
+          worldGroup.add(obj);
+          loadedCount++;
+          log(`Yüklendi: ${loadedCount}/${MAP_PARTS.length} (${part.name})`);
+        },
+        undefined,
+        () => {
+          log(`GLB yok (referans sahne açık): ${part.file}`);
         }
-      }
-      return `Yeni Dosya ${Date.now().toString().slice(-4)}`;
+      );
     }
 
-    function buildLocalUniqueItem(usedSet, dateTag) {
-      const title = pickUniqueTitle(usedSet);
-      const theme = THEMES[Math.floor(Math.random() * THEMES.length)];
-      const twist = TWISTS[Math.floor(Math.random() * TWISTS.length)];
-      const format = Math.random() > 0.45 ? "Dizi" : "Film";
-      const epCount = format === "Dizi" ? Math.floor(4 + Math.random() * 6) : 1;
-
-      const episodes = Array.from({ length: epCount }, (_, idx) => ({
-        ep: idx + 1,
-        title: format === "Dizi" ? `${idx + 1}. Bölüm` : "Tam Sürüm"
-      }));
-
-      const posterText = encodeURIComponent(`${title}\n[${dateTag}]`);
-      const bgColors = ["162038", "281838", "18312b", "331c24"];
-      const bg = bgColors[Math.floor(Math.random() * bgColors.length)];
-
-      return {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        title,
-        format,
-        category: theme,
-        addedDate: dateTag,
-        synopsis: `${title} (${theme}): ${twist}`,
-        ai_reason: `00:00 zamanlayıcısı tarafından daha önce eklenmemiş içerikler arasından "${theme}" ekseninde seçildi.`,
-        poster: `https://placehold.co/360x560/${bg}/ffffff?text=${posterText}`,
-        episodes
-      };
-    }
-
-    async function generateWithGeminiIfAvailable(apiKey, usedTitles, dateTag) {
-      if (!apiKey) return null;
-
-      const prompt = `
-Sen bir film ve dizi katalog motorusun. Bugün: ${dateTag}.
-Şu başlıklar daha önce kullanıldı, ASLA bunları veya çok benzerlerini tekrarlama:
-${JSON.stringify([...usedTitles].slice(-40))}
-
-Tamamen yeni, özgün, komik/aksiyon/gizem/bilim kurgu karışımı 1 adet Film veya Dizi üret ve SADECE geçerli JSON döndür:
-{
-  "title": "Özgün Başlık",
-  "format": "Dizi veya Film",
-  "category": "Kategori",
-  "synopsis": "2 cümlelik sürükleyici özet",
-  "ai_reason": "Neden bugün seçildiğine dair kısa gerekçe",
-  "episodes": ["1. Bölüm: ...", "2. Bölüm: ..."]
-}
-      `.trim();
-
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }]
-        })
-      });
-
-      if (!res.ok) throw new Error(`Gemini API HTTP ${res.status}`);
-      const data = await res.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-      const cleanJson = rawText.replace(/```json|```/g, "").trim();
-      const parsed = JSON.parse(cleanJson);
-
-      if (!parsed.title || usedTitles.has(parsed.title.toLowerCase())) {
-        return null;
-      }
-
-      const eps = Array.isArray(parsed.episodes) && parsed.episodes.length
-        ? parsed.episodes.map((t, i) => ({ ep: i + 1, title: String(t) }))
-        : [{ ep: 1, title: "1. Bölüm" }];
-
-      return {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        title: String(parsed.title),
-        format: parsed.format === "Film" ? "Film" : "Dizi",
-        category: String(parsed.category || "Özgün Yapım"),
-        addedDate: dateTag,
-        synopsis: String(parsed.synopsis || "Yeni üretilen içerik."),
-        ai_reason: String(parsed.ai_reason || "Gemini 00:00 motoru tarafından üretildi."),
-        poster: `https://placehold.co/360x560/1b2238/ffffff?text=${encodeURIComponent(parsed.title)}`,
-        episodes: eps
-      };
-    }
-
-    async function runNightlyGenerator(reasonText = "Zamanlayıcı tetiklendi") {
-      const statusBar = document.getElementById("statusBar");
-      const today = getTodayKey();
-      const catalog = loadJSON(CATALOG_KEY, []);
-      const usedArr = loadJSON(USED_TITLES_KEY, []);
-      const usedSet = new Set(usedArr.map((x) => String(x).toLowerCase()));
-      const apiKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
-
-      statusBar.textContent = `${reasonText}: Yeni ve farklı içerik üretiliyor...`;
-
-      let newItem = null;
-      if (apiKey) {
-        try {
-          newItem = await generateWithGeminiIfAvailable(apiKey, usedSet, today);
-        } catch (err) {
-          statusBar.textContent = `API uyarısı (${err.message}), yerel farklılaştırıcı motor devreye girdi...`;
-        }
-      }
-
-      if (!newItem) {
-        newItem = buildLocalUniqueItem(usedSet, today);
-      }
-
-      usedSet.add(newItem.title.toLowerCase());
-      catalog.unshift(newItem);
-
-      saveJSON(CATALOG_KEY, catalog);
-      saveJSON(USED_TITLES_KEY, [...usedSet]);
-      localStorage.setItem(LAST_RUN_DATE_KEY, today);
-
-      renderCatalog();
-      statusBar.textContent = `Eklendi: "${newItem.title}" (${newItem.format} • ${newItem.category}) — Toplam ${catalog.length} farklı içerik.`;
-    }
-
-    function renderCatalog() {
-      const catalog = loadJSON(CATALOG_KEY, []);
-      const grid = document.getElementById("catalogGrid");
-      const countPill = document.getElementById("countPill");
-      countPill.textContent = `${catalog.length} İçerik`;
-
-      if (!catalog.length) {
-        grid.innerHTML = `<div class="status-bar">Henüz içerik yok. Üstteki butona basarak ilk farklı içeriği üretebilirsin.</div>`;
-        return;
-      }
-
-      grid.innerHTML = catalog.map((item) => `
-        <div class="card">
-          <div>
-            <img class="poster" src="${item.poster}" alt="${item.title}" loading="lazy" />
-            <div class="card-body">
-              <div class="tag">${item.format} • ${item.category} • ${item.addedDate}</div>
-              <div class="title">${item.title}</div>
-              <div class="desc">${item.synopsis}</div>
-              <div class="reason">${item.ai_reason}</div>
-              <div class="ep-list">Bölümler: ${item.episodes.map((e) => e.title).join(" | ")}</div>
-            </div>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function updateClockAndSchedule() {
-      const now = new Date();
-      document.getElementById("clockPill").textContent =
-        `Saat: ${now.toLocaleTimeString("tr-TR")}`;
-
-      const nextMidnight = new Date(now);
-      nextMidnight.setHours(24, 0, 0, 0);
-      const diffMs = nextMidnight - now;
-      const mins = Math.floor(diffMs / 60000);
-      const hrs = Math.floor(mins / 60);
-      const remMins = mins % 60;
-      document.getElementById("nextRunPill").textContent =
-        `00:00'a kalan: ${hrs}s ${remMins}dk`;
-
-      const today = getTodayKey();
-      const lastRun = localStorage.getItem(LAST_RUN_DATE_KEY);
-      if (now.getHours() === 0 && now.getMinutes() === 0 && lastRun !== today) {
-        runNightlyGenerator("Gece 00:00 otomatik zamanlayıcısı");
-      }
-    }
-
-    document.getElementById("saveKeyBtn").addEventListener("click", () => {
-      const val = document.getElementById("geminiKeyInput").value.trim();
-      localStorage.setItem(GEMINI_KEY_STORAGE, val);
-      document.getElementById("statusBar").textContent = val
-        ? "Gemini API anahtarı kaydedildi; 00:00 motoru yapay zeka ile üretim yapacak."
-        : "API anahtarı temizlendi; yerel farklılaştırıcı 00:00 motoru aktif.";
+    // Tek parmakla sürükleyerek sahneyi gezme
+    let dragging = false, prevX = 0, prevY = 0;
+    renderer.domElement.addEventListener('pointerdown', (e) => { dragging = true; prevX = e.clientX; prevY = e.clientY; });
+    addEventListener('pointerup', () => dragging = false);
+    addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = (e.clientX - prevX) * 0.08;
+      const dy = (e.clientY - prevY) * 0.08;
+      prevX = e.clientX; prevY = e.clientY;
+      camera.position.x -= dx;
+      camera.position.z += dy;
+      camera.lookAt(0, 0, 0);
     });
 
-    document.getElementById("runNowBtn").addEventListener("click", () => {
-      runNightlyGenerator("Manuel 00:00 yenilemesi");
+    document.getElementById('camUp').onclick = () => {
+      camera.position.y += 8;
+      camera.lookAt(0, 0, 0);
+    };
+    document.getElementById('camReset').onclick = () => {
+      camera.position.set(defaultCam.x, defaultCam.y, defaultCam.z);
+      camera.lookAt(0, 0, 0);
+    };
+
+    camera.lookAt(0, 0, 0);
+
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
     });
 
-    document.getElementById("exportJsonBtn").addEventListener("click", async () => {
-      const catalog = loadJSON(CATALOG_KEY, []);
-      const text = JSON.stringify(catalog, null, 2);
-      try {
-        await navigator.clipboard.writeText(text);
-        document.getElementById("statusBar").textContent = "Katalog JSON panoya kopyalandı!";
-      } catch {
-        document.getElementById("statusBar").textContent = "Panoya kopyalanamadı; konsoldan veya depodan alabilirsin.";
-      }
-    });
-
-    document.getElementById("resetBtn").addEventListener("click", () => {
-      localStorage.removeItem(CATALOG_KEY);
-      localStorage.removeItem(USED_TITLES_KEY);
-      localStorage.removeItem(LAST_RUN_DATE_KEY);
-      renderCatalog();
-      document.getElementById("statusBar").textContent = "Katalog ve geçmiş temizlendi; sıfırdan farklı içerikler üretilecek.";
-    });
-
-    const savedKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
-    if (savedKey) document.getElementById("geminiKeyInput").value = savedKey;
-
-    renderCatalog();
-    updateClockAndSchedule();
-    setInterval(updateClockAndSchedule, 1000);
-
-    // İlk açılışta katalog tamamen boşsa tek seferlik başlangıç içeriği üret
-    if (!loadJSON(CATALOG_KEY, []).length) {
-      runNightlyGenerator("İlk kurulum");
-    }
+    (function loop() {
+      requestAnimationFrame(loop);
+      renderer.render(scene, camera);
+    })();
   </script>
 </body>
 </html>
