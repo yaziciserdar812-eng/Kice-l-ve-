@@ -37,48 +37,62 @@ const loader = new GLTFLoader();
 let mapLoaded = false;
 let carLoaded = false;
 
-function updateStatus() {
+function updateStatus(extra = '') {
   if (!statusEl) return;
+  if (extra) {
+    statusEl.textContent = extra;
+    return;
+  }
   if (mapLoaded && carLoaded) statusEl.textContent = 'Hazır';
   else if (mapLoaded) statusEl.textContent = 'Harita OK • Araç yükleniyor';
   else if (carLoaded) statusEl.textContent = 'Araç OK • Harita yükleniyor';
 }
 
-loader.load(
-  './assets/map/highway.glb',
-  (gltf) => {
-    world.add(gltf.scene);
-    mapLoaded = true;
-    updateStatus();
-  },
-  undefined,
-  () => {
-    if (statusEl) statusEl.textContent = 'highway.glb yüklenemedi';
+function loadMapWithFallback(paths, idx = 0) {
+  if (idx >= paths.length) {
+    updateStatus('highway.glb yok/bozuk');
+    return;
   }
-);
+  loader.load(
+    paths[idx],
+    (gltf) => {
+      world.add(gltf.scene);
+      mapLoaded = true;
+      updateStatus();
+    },
+    undefined,
+    () => loadMapWithFallback(paths, idx + 1)
+  );
+}
 
-loader.load(
-  './assets/assets/cars/player.glb',
-  (gltf) => {
-    const car = gltf.scene;
-    const box = new THREE.Box3().setFromObject(car);
-    const size = box.getSize(new THREE.Vector3());
-    const maxDim = Math.max(size.x, size.y, size.z) || 1;
-    const scale = 4.4 / maxDim;
-    car.scale.setScalar(scale);
-    box.setFromObject(car);
-    car.position.y = -box.min.y;
-    playerPivot.add(car);
-    carLoaded = true;
-    updateStatus();
-  },
-  undefined,
-  () => {
-    if (statusEl) statusEl.textContent = 'player.glb yüklenemedi';
+function loadCarWithFallback(paths, idx = 0) {
+  if (idx >= paths.length) {
+    updateStatus('player.glb yok/bozuk');
+    return;
   }
-);
+  loader.load(
+    paths[idx],
+    (gltf) => {
+      const car = gltf.scene;
+      const box = new THREE.Box3().setFromObject(car);
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const scale = 4.4 / maxDim;
+      car.scale.setScalar(scale);
+      box.setFromObject(car);
+      car.position.y = -box.min.y;
+      playerPivot.add(car);
+      carLoaded = true;
+      updateStatus();
+    },
+    undefined,
+    () => loadCarWithFallback(paths, idx + 1)
+  );
+}
 
-// Hafif ışık izli rakip/engel silüetleri (traffic.glb eklenene kadar)
+loadMapWithFallback(['./assets/map/highway.glb', './assets/assets/map/highway.glb']);
+loadCarWithFallback(['./assets/cars/player.glb', './assets/assets/cars/player.glb']);
+
 const obstacles = [];
 const obsGeo = new THREE.BoxGeometry(2.1, 1.3, 4.4);
 for (let i = 0; i < 6; i++) {
@@ -130,16 +144,18 @@ function resetObstacles() {
   });
 }
 
-startBtn.onclick = () => {
-  running = true;
-  speed = 95;
-  nitro = 100;
-  score = 0;
-  playerPivot.position.set(0, 0, 0);
-  playerPivot.rotation.set(0, 0, 0);
-  resetObstacles();
-  overlay.classList.add('hidden');
-};
+if (startBtn) {
+  startBtn.onclick = () => {
+    running = true;
+    speed = 95;
+    nitro = 100;
+    score = 0;
+    playerPivot.position.set(0, 0, 0);
+    playerPivot.rotation.set(0, 0, 0);
+    resetObstacles();
+    if (overlay) overlay.classList.add('hidden');
+  };
+}
 
 function crash() {
   running = false;
@@ -149,9 +165,9 @@ function crash() {
     localStorage.setItem('medusa_midnight_best', best);
     if (bestEl) bestEl.textContent = best;
   }
-  subText.innerHTML = `Kaza yaptın! Skor: <b>${finalScore}</b> • Rekor: <b>${best}</b>`;
-  startBtn.textContent = 'TEKRAR YARIŞ';
-  overlay.classList.remove('hidden');
+  if (subText) subText.innerHTML = `Kaza yaptın! Skor: <b>${finalScore}</b> • Rekor: <b>${best}</b>`;
+  if (startBtn) startBtn.textContent = 'TEKRAR YARIŞ';
+  if (overlay) overlay.classList.remove('hidden');
 }
 
 function loop() {
