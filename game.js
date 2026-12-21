@@ -1,1 +1,1 @@
-
+'./assets/cars/player.glb'
