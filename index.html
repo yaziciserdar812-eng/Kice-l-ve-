@@ -3,291 +3,94 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Arena</title>
+  <title>MEDUSA: MIDNIGHT</title>
   <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; overflow: hidden; background: #05070c; color: #eef3ff; font-family: system-ui, sans-serif; }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body { margin: 0; overflow: hidden; background: #05070d; font-family: system-ui, sans-serif; color: #fff; touch-action: none; }
     #hud {
-      position: fixed; left: 10px; top: 10px; z-index: 10;
-      background: rgba(6, 9, 16, 0.72); backdrop-filter: blur(8px);
-      border: 1px solid rgba(255,255,255,0.14); padding: 8px 10px; border-radius: 8px; font-size: 11px;
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 6;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none;
     }
-    .row { display: flex; gap: 6px; margin-top: 6px; }
-    button {
-      background: rgba(28, 40, 61, 0.9); color: #fff; border: 1px solid rgba(158, 197, 255, 0.35);
-      padding: 5px 9px; border-radius: 6px; font-size: 11px; cursor: pointer;
+    .card {
+      background: rgba(6, 10, 18, 0.72); border: 1px solid rgba(255,255,255,0.16);
+      backdrop-filter: blur(10px); padding: 8px 12px; border-radius: 12px;
+      font-variant-numeric: tabular-nums;
     }
+    .lbl { font-size: 9px; letter-spacing: 1.4px; color: #9db2ce; }
+    .num { font-size: 16px; font-weight: 900; }
+    #speedBox {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      z-index: 6; text-align: center; pointer-events: none;
+    }
+    #speed { font-size: 36px; font-weight: 900; line-height: 1; text-shadow: 0 0 18px rgba(0,229,255,0.45); }
+    #nitroWrap { width: 150px; height: 7px; background: rgba(255,255,255,0.15); border-radius: 99px; overflow: hidden; margin: 6px auto 0; }
+    #nitroBar { width: 100%; height: 100%; background: linear-gradient(90deg, #00e5ff, #ff2a85); transition: width 0.06s; }
+    #pad {
+      position: fixed; bottom: 18px; left: 14px; right: 14px; z-index: 7;
+      display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
+    }
+    .group { display: flex; gap: 10px; pointer-events: auto; }
+    .btn {
+      width: 66px; height: 66px; border-radius: 18px;
+      background: rgba(10,15,28,0.68); border: 1px solid rgba(255,255,255,0.22);
+      color: #fff; font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    }
+    .btn:active { transform: scale(0.94); background: rgba(0,229,255,0.25); }
+    #nitroBtn {
+      width: 78px; height: 78px; border-radius: 50%;
+      border-color: #ff2a85; color: #ff9bc7; font-size: 12px; letter-spacing: 1px;
+      box-shadow: 0 0 24px rgba(255,42,133,0.38);
+    }
+    #overlay {
+      position: fixed; inset: 0; z-index: 20;
+      background: radial-gradient(circle at center, rgba(12,18,34,0.88), rgba(4,6,12,0.96));
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px;
+    }
+    #overlay h1 { margin: 0; font-size: 32px; letter-spacing: 3px; font-weight: 900; }
+    #overlay p { color: #a7b8d8; font-size: 14px; max-width: 340px; margin: 10px 0 20px; }
+    #startBtn {
+      padding: 13px 38px; border: none; border-radius: 99px; font-size: 16px; font-weight: 900;
+      background: linear-gradient(135deg, #00e5ff, #ff2a85); color: #05070d; cursor: pointer;
+    }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <div id="hud">
-    <div id="status">Arena PBR aktif</div>
-    <div class="row">
-      <button id="camUp">Yukarı</button>
-      <button id="camReset">Merkez</button>
+    <div class="card">
+      <div class="lbl">DURUM</div>
+      <div class="num" id="status">Yükleniyor...</div>
+      <div class="lbl" style="margin-top:4px;">SKOR: <span id="score">0</span></div>
+    </div>
+    <div class="card" style="text-align:right;">
+      <div class="lbl">REKOR</div>
+      <div class="num" id="best">0</div>
     </div>
   </div>
 
-  <script type="module">
-    const statusEl = document.getElementById('status');
-    const THREE = await import('https://esm.sh/three@0.128.0');
-    const { GLTFLoader } = await import('https://esm.sh/three@0.128.0/examples/jsm/loaders/GLTFLoader.js');
+  <div id="speedBox">
+    <div id="speed">0</div>
+    <div class="lbl">KM/H</div>
+    <div id="nitroWrap"><div id="nitroBar"></div></div>
+  </div>
 
-    // Prosedürel taş/çatlak/bump dokusu üretici
-    function makeStoneTextures(baseHex, crackHex, mossHex, size = 512) {
-      const c = document.createElement('canvas');
-      c.width = c.height = size;
-      const ctx = c.getContext('2d');
+  <div id="pad">
+    <div class="group">
+      <div class="btn" id="leftBtn">◀</div>
+      <div class="btn" id="rightBtn">▶</div>
+    </div>
+    <div class="group">
+      <div class="btn" id="nitroBtn">NITRO</div>
+    </div>
+  </div>
 
-      const b = document.createElement('canvas');
-      b.width = b.height = size;
-      const bctx = b.getContext('2d');
+  <div id="overlay">
+    <h1>MEDUSA: MIDNIGHT</h1>
+    <p id="subText">Modeller yüklendiğinde yarışa başla. Sağ/sol ile drift yap, Nitro ile hızlan.</p>
+    <button id="startBtn">BAŞLA</button>
+  </div>
 
-      ctx.fillStyle = baseHex;
-      ctx.fillRect(0, 0, size, size);
-      bctx.fillStyle = '#808080';
-      bctx.fillRect(0, 0, size, size);
-
-      // Mikro kum & taş taneleri
-      for (let i = 0; i < 9000; i++) {
-        const x = Math.random() * size;
-        const y = Math.random() * size;
-        const r = 0.6 + Math.random() * 2.2;
-        const v = Math.floor(Math.random() * 45);
-        ctx.fillStyle = `rgba(${v},${v + 5},${v + 12},0.22)`;
-        ctx.fillRect(x, y, r, r);
-        const bv = Math.floor(95 + Math.random() * 75);
-        bctx.fillStyle = `rgb(${bv},${bv},${bv})`;
-        bctx.fillRect(x, y, r, r);
-      }
-
-      // Yosun yamaları
-      for (let i = 0; i < 45; i++) {
-        const x = Math.random() * size;
-        const y = Math.random() * size;
-        const rad = 10 + Math.random() * 42;
-        const g = ctx.createRadialGradient(x, y, 2, x, y, rad);
-        g.addColorStop(0, mossHex);
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(x, y, rad, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Derin çatlaklar
-      ctx.strokeStyle = crackHex;
-      bctx.strokeStyle = '#181818';
-      for (let i = 0; i < 28; i++) {
-        let x = Math.random() * size;
-        let y = Math.random() * size;
-        ctx.lineWidth = 1 + Math.random() * 2.2;
-        bctx.lineWidth = ctx.lineWidth * 1.4;
-        ctx.beginPath(); bctx.moveTo(x, y);
-        bctx.beginPath(); bctx.moveTo(x, y);
-        for (let s = 0; s < 7; s++) {
-          x += (Math.random() - 0.5) * 48;
-          y += (Math.random() - 0.5) * 48;
-          ctx.lineTo(x, y);
-          bctx.lineTo(x, y);
-        }
-        ctx.stroke();
-        bctx.stroke();
-      }
-
-      const map = new THREE.CanvasTexture(c);
-      const bumpMap = new THREE.CanvasTexture(b);
-      map.wrapS = map.wrapT = bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
-      map.repeat.set(6, 6);
-      bumpMap.repeat.set(6, 6);
-      map.encoding = THREE.sRGBEncoding;
-      return { map, bumpMap };
-    }
-
-    // Sahte çevre yansıması (PMREM)
-    function buildEnv(renderer) {
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      const envScene = new THREE.Scene();
-      envScene.background = new THREE.Color(0x0b1220);
-      const dome = new THREE.Mesh(
-        new THREE.SphereGeometry(20, 24, 16),
-        new THREE.MeshBasicMaterial({ color: 0x29446e, side: THREE.BackSide })
-      );
-      envScene.add(dome);
-      const key = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), new THREE.MeshBasicMaterial({ color: 0xffdfb8 }));
-      key.position.set(0, 12, 8);
-      key.lookAt(0, 0, 0);
-      envScene.add(key);
-      const rt = pmrem.fromScene(envScene, 0.04);
-      pmrem.dispose();
-      return rt.texture;
-    }
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x060911);
-    scene.fog = new THREE.FogExp2(0x060911, 0.012);
-
-    const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.4, 600);
-    const camHome = { x: 0, y: 24, z: 38 };
-    camera.position.set(camHome.x, camHome.y, camHome.z);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(innerWidth, innerHeight);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.outputEncoding = THREE.sRGBEncoding;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    scene.environment = buildEnv(renderer);
-    document.body.appendChild(renderer.domElement);
-
-    const hemi = new THREE.HemisphereLight(0x9fc0ff, 0x161922, 0.9);
-    scene.add(hemi);
-
-    const sun = new THREE.DirectionalLight(0xffe1bd, 2.8);
-    sun.position.set(34, 52, 26);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.near = 10;
-    sun.shadow.camera.far = 160;
-    const d = 62;
-    sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
-    sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
-    sun.shadow.bias = -0.0005;
-    scene.add(sun);
-
-    const rim = new THREE.DirectionalLight(0x4aa3ff, 1.1);
-    rim.position.set(-40, 22, -35);
-    scene.add(rim);
-
-    const runeLight = new THREE.PointLight(0x38b6ff, 4.5, 38, 1.6);
-    runeLight.position.set(0, 3.2, 0);
-    scene.add(runeLight);
-
-    const groundTex = makeStoneTextures('#242c3a', '#0c1017', 'rgba(34, 68, 52, 0.35)');
-    const pillarTex = makeStoneTextures('#333d4f', '#10151f', 'rgba(28, 58, 44, 0.28)');
-
-    const groundMat = new THREE.MeshStandardMaterial({
-      map: groundTex.map, bumpMap: groundTex.bumpMap, bumpScale: 0.45,
-      roughness: 0.88, metalness: 0.08
-    });
-    const stoneMat = new THREE.MeshStandardMaterial({
-      map: pillarTex.map, bumpMap: pillarTex.bumpMap, bumpScale: 0.55,
-      roughness: 0.78, metalness: 0.16
-    });
-    const glowMat = new THREE.MeshStandardMaterial({
-      color: 0x62cbff, emissive: 0x1578d4, emissiveIntensity: 2.4, roughness: 0.2, metalness: 0.1
-    });
-
-    const world = new THREE.Group();
-    scene.add(world);
-
-    const ground = new THREE.Mesh(new THREE.CylinderGeometry(62, 68, 3.5, 64), groundMat);
-    ground.position.y = -1.75;
-    ground.receiveShadow = true;
-    world.add(ground);
-
-    // Katmanlı sunak platformu
-    for (let i = 0; i < 3; i++) {
-      const step = new THREE.Mesh(
-        new THREE.CylinderGeometry(11 - i * 1.4, 12.2 - i * 1.4, 0.55, 24),
-        stoneMat
-      );
-      step.position.y = 0.275 + i * 0.52;
-      step.castShadow = true;
-      step.receiveShadow = true;
-      world.add(step);
-    }
-
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(13.2, 0.28, 18, 84), glowMat);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = 0.22;
-    world.add(ring);
-
-    // Yıkık sütun başlıkları, kaideler ve kayalar
-    const baseGeo = new THREE.BoxGeometry(4.2, 1.4, 4.2);
-    const shaftGeo = new THREE.CylinderGeometry(1.5, 1.85, 12, 14);
-    const rockGeo = new THREE.DodecahedronGeometry(3.6, 2);
-
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2;
-      const r = 34 + (i % 2) * 6;
-      const h = 0.5 + ((i * 11) % 7) * 0.14;
-
-      const g = new THREE.Group();
-      g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
-      g.rotation.y = -a;
-
-      const base = new THREE.Mesh(baseGeo, stoneMat);
-      base.position.y = 0.7;
-      base.castShadow = base.receiveShadow = true;
-      g.add(base);
-
-      const shaft = new THREE.Mesh(shaftGeo, stoneMat);
-      shaft.scale.set(1, h, 1);
-      shaft.position.y = 1.2 + 6 * h;
-      shaft.castShadow = shaft.receiveShadow = true;
-      g.add(shaft);
-
-      g.rotation.z = (i % 4 === 0) ? 0.11 : 0;
-      world.add(g);
-
-      const rock = new THREE.Mesh(rockGeo, groundMat);
-      rock.position.set(Math.cos(a + 0.22) * (r - 5.5), 1.4, Math.sin(a + 0.22) * (r - 5.5));
-      rock.scale.set(1.5, 0.85, 1.2);
-      rock.rotation.set(i * 0.7, i * 1.1, 0.2);
-      rock.castShadow = rock.receiveShadow = true;
-      world.add(rock);
-    }
-
-    const loader = new GLTFLoader();
-    const parts = [
-      { file: './assets/map/zemin.glb',   pos: [0, 0, 0],     scale: 1,   rotY: 0 },
-      { file: './assets/map/harabe1.glb', pos: [-18, 0, -12], scale: 1,   rotY: 0.5 },
-      { file: './assets/map/kaya1.glb',   pos: [22, 0, 10],   scale: 1.2, rotY: 2.1 },
-      { file: './assets/map/sunak.glb',   pos: [0, 0.2, 0],   scale: 1,   rotY: 0 }
-    ];
-    let customLoaded = 0;
-    for (const p of parts) {
-      loader.load(p.file, (gltf) => {
-        gltf.scene.traverse((n) => { if (n.isMesh) { n.castShadow = n.receiveShadow = true; } });
-        gltf.scene.position.set(...p.pos);
-        gltf.scene.scale.setScalar(p.scale);
-        gltf.scene.rotation.y = p.rotY;
-        world.add(gltf.scene);
-        customLoaded++;
-        statusEl.textContent = `Arena PBR aktif (+${customLoaded} GLB)`;
-      }, undefined, () => {});
-    }
-
-    let dragging = false, px = 0, py = 0;
-    renderer.domElement.addEventListener('pointerdown', (e) => { dragging = true; px = e.clientX; py = e.clientY; });
-    addEventListener('pointerup', () => dragging = false);
-    addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      camera.position.x -= (e.clientX - px) * 0.09;
-      camera.position.z += (e.clientY - py) * 0.09;
-      px = e.clientX; py = e.clientY;
-      camera.lookAt(0, 1.2, 0);
-    });
-
-    document.getElementById('camUp').onclick = () => { camera.position.y += 10; camera.lookAt(0, 1.2, 0); };
-    document.getElementById('camReset').onclick = () => { camera.position.set(camHome.x, camHome.y, camHome.z); camera.lookAt(0, 1.2, 0); };
-    camera.lookAt(0, 1.2, 0);
-
-    addEventListener('resize', () => {
-      camera.aspect = innerWidth / innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(innerWidth, innerHeight);
-    });
-
-    (function loop(t = 0) {
-      requestAnimationFrame(loop);
-      ring.rotation.z = t * 0.0004;
-      runeLight.intensity = 4.2 + Math.sin(t * 0.003) * 0.8;
-      renderer.render(scene, camera);
-    })();
-  </script>
+  <script type="module" src="./game.js"></script>
 </body>
 </html>
