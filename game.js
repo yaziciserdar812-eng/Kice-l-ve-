@@ -33,65 +33,99 @@ scene.add(world);
 const playerPivot = new THREE.Group();
 scene.add(playerPivot);
 
+function buildFallbackRoad() {
+  const road = new THREE.Mesh(
+    new THREE.PlaneGeometry(24, 420),
+    new THREE.MeshStandardMaterial({ color: 0x111624, roughness: 0.45, metalness: 0.3 })
+  );
+  road.rotation.x = -Math.PI / 2;
+  road.position.set(0, 0, -160);
+  world.add(road);
+
+  const lineGeo = new THREE.BoxGeometry(0.22, 0.05, 8);
+  const lineMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff });
+  for (const laneX of [-2.1, 2.1]) {
+    for (let z = 10; z > -340; z -= 22) {
+      const l = new THREE.Mesh(lineGeo, lineMat);
+      l.position.set(laneX, 0.03, z);
+      world.add(l);
+    }
+  }
+}
+
+function buildFallbackCar() {
+  const car = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(2.0, 0.72, 4.3),
+    new THREE.MeshStandardMaterial({ color: 0xff2a85, metalness: 0.7, roughness: 0.25 })
+  );
+  body.position.y = 0.65;
+  car.add(body);
+
+  const cabin = new THREE.Mesh(
+    new THREE.BoxGeometry(1.55, 0.55, 2.0),
+    new THREE.MeshStandardMaterial({ color: 0x0b132b, metalness: 0.9, roughness: 0.1 })
+  );
+  cabin.position.set(0, 1.22, -0.15);
+  car.add(cabin);
+
+  const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.35, 14);
+  wheelGeo.rotateZ(Math.PI / 2);
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.8 });
+  for (const [x, z] of [[-1.05, 1.3], [1.05, 1.3], [-1.05, -1.3], [1.05, -1.3]]) {
+    const w = new THREE.Mesh(wheelGeo, wheelMat);
+    w.position.set(x, 0.42, z);
+    car.add(w);
+  }
+  playerPivot.add(car);
+}
+
 const loader = new GLTFLoader();
 let mapLoaded = false;
 let carLoaded = false;
 
-function updateStatus(extra = '') {
+function updateStatus() {
   if (!statusEl) return;
-  if (extra) {
-    statusEl.textContent = extra;
-    return;
-  }
   if (mapLoaded && carLoaded) statusEl.textContent = 'Hazır';
-  else if (mapLoaded) statusEl.textContent = 'Harita OK • Araç yükleniyor';
-  else if (carLoaded) statusEl.textContent = 'Araç OK • Harita yükleniyor';
+  else if (mapLoaded) statusEl.textContent = 'Hazır (Araç modu)';
+  else if (carLoaded) statusEl.textContent = 'Hazır (Yol modu)';
+  else statusEl.textContent = 'Hazır (Dahili)';
 }
 
-function loadMapWithFallback(paths, idx = 0) {
-  if (idx >= paths.length) {
-    updateStatus('highway.glb yok/bozuk');
-    return;
-  }
-  loader.load(
-    paths[idx],
-    (gltf) => {
-      world.add(gltf.scene);
-      mapLoaded = true;
-      updateStatus();
-    },
-    undefined,
-    () => loadMapWithFallback(paths, idx + 1)
-  );
-}
+buildFallbackRoad();
+buildFallbackCar();
+updateStatus();
 
-function loadCarWithFallback(paths, idx = 0) {
-  if (idx >= paths.length) {
-    updateStatus('player.glb yok/bozuk');
-    return;
-  }
-  loader.load(
-    paths[idx],
-    (gltf) => {
-      const car = gltf.scene;
-      const box = new THREE.Box3().setFromObject(car);
-      const size = box.getSize(new THREE.Vector3());
-      const maxDim = Math.max(size.x, size.y, size.z) || 1;
-      const scale = 4.4 / maxDim;
-      car.scale.setScalar(scale);
-      box.setFromObject(car);
-      car.position.y = -box.min.y;
-      playerPivot.add(car);
-      carLoaded = true;
-      updateStatus();
-    },
-    undefined,
-    () => loadCarWithFallback(paths, idx + 1)
-  );
-}
+loader.load(
+  './assets/map/highway.glb',
+  (gltf) => {
+    world.clear();
+    world.add(gltf.scene);
+    mapLoaded = true;
+    updateStatus();
+  },
+  undefined,
+  () => {}
+);
 
-loadMapWithFallback(['./assets/map/highway.glb', './assets/assets/map/highway.glb']);
-loadCarWithFallback(['./assets/cars/player.glb', './assets/assets/cars/player.glb']);
+loader.load(
+  './assets/cars/player.glb',
+  (gltf) => {
+    const car = gltf.scene;
+    const box = new THREE.Box3().setFromObject(car);
+    const size = box.getSize(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    car.scale.setScalar(4.4 / maxDim);
+    box.setFromObject(car);
+    car.position.y = -box.min.y;
+    playerPivot.clear();
+    playerPivot.add(car);
+    carLoaded = true;
+    updateStatus();
+  },
+  undefined,
+  () => {}
+);
 
 const obstacles = [];
 const obsGeo = new THREE.BoxGeometry(2.1, 1.3, 4.4);
