@@ -1,1 +1,1 @@
-'./assets/cars/player.glb'
+'./assets/assets/cars/player.glb'
