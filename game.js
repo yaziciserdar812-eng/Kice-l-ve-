@@ -1,5 +1,4 @@
 import * as THREE from 'https://esm.sh/three@0.158.0';
-import { GLTFLoader } from 'https://esm.sh/three@0.158.0/examples/jsm/loaders/GLTFLoader.js';
 
 const statusEl = document.getElementById('status');
 const speedEl = document.getElementById('speed');
@@ -22,7 +21,6 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.35;
 document.body.appendChild(renderer.domElement);
 
-// Işıklar
 scene.add(new THREE.HemisphereLight(0x6699ff, 0x0a0a1a, 1.4));
 const moonLight = new THREE.DirectionalLight(0xcce0ff, 2.0);
 moonLight.position.set(18, 45, 25);
@@ -34,7 +32,6 @@ scene.add(world);
 const playerPivot = new THREE.Group();
 scene.add(playerPivot);
 
-// Prosedürel Asfalt Dokusu (Gerçekçi yol hissi)
 function createAsphaltTexture() {
   const c = document.createElement('canvas');
   c.width = 512;
@@ -43,7 +40,6 @@ function createAsphaltTexture() {
   ctx.fillStyle = '#141824';
   ctx.fillRect(0, 0, 512, 512);
 
-  // Asfalt pürüzü
   for (let i = 0; i < 6500; i++) {
     const x = Math.random() * 512;
     const y = Math.random() * 512;
@@ -52,12 +48,10 @@ function createAsphaltTexture() {
     ctx.fillRect(x, y, 2, 2);
   }
 
-  // Yan düz çizgiler
   ctx.fillStyle = '#00e5ff';
   ctx.fillRect(16, 0, 10, 512);
   ctx.fillRect(486, 0, 10, 512);
 
-  // Orta kesik şeritler
   ctx.fillStyle = 'rgba(255,255,255,0.78)';
   for (let y = 0; y < 512; y += 128) {
     ctx.fillRect(172, y + 18, 8, 66);
@@ -82,7 +76,6 @@ road.rotation.x = -Math.PI / 2;
 road.position.set(0, 0, -140);
 world.add(road);
 
-// Kenar bariyerleri
 const barrierGeo = new THREE.BoxGeometry(0.6, 0.9, 360);
 const barrierMat = new THREE.MeshStandardMaterial({ color: 0x22293e, metalness: 0.6, roughness: 0.3 });
 for (const bx of [-9.4, 9.4]) {
@@ -91,7 +84,6 @@ for (const bx of [-9.4, 9.4]) {
   world.add(b);
 }
 
-// Akan Sokak Lambaları ve Şehir Silueti
 const roadProps = [];
 const poleGeo = new THREE.CylinderGeometry(0.1, 0.14, 7.5, 6);
 const poleMat = new THREE.MeshStandardMaterial({ color: 0x333c55, metalness: 0.8 });
@@ -117,7 +109,6 @@ for (let i = 0; i < 16; i++) {
   }
 }
 
-// Yanlarda gece şehir binaları
 const buildings = [];
 for (let i = 0; i < 24; i++) {
   const h = 14 + Math.random() * 44;
@@ -138,7 +129,6 @@ for (let i = 0; i < 24; i++) {
   buildings.push(b);
 }
 
-// Detaylı Spor Araba
 let flameL, flameR, underGlow;
 function buildSportCar() {
   const car = new THREE.Group();
@@ -151,28 +141,23 @@ function buildSportCar() {
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x111520, metalness: 0.9, roughness: 0.15 });
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x081022, metalness: 1.0, roughness: 0.05 });
 
-  // Alt şasi
   const base = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.52, 4.6), bodyMat);
   base.position.y = 0.52;
   car.add(base);
 
-  // Ön kaput eğimi
   const hood = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.25, 1.5), bodyMat);
   hood.position.set(0, 0.8, -1.25);
   hood.rotation.x = 0.08;
   car.add(hood);
 
-  // Kabin
   const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.55, 2.05), glassMat);
   cabin.position.set(0, 1.08, 0.15);
   car.add(cabin);
 
-  // Tavan
   const roof = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.12, 1.45), bodyMat);
   roof.position.set(0, 1.38, 0.25);
   car.add(roof);
 
-  // Arka Spoiler (Kanat)
   const wing = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.1, 0.52), darkMat);
   wing.position.set(0, 1.35, 2.05);
   car.add(wing);
@@ -182,7 +167,6 @@ function buildSportCar() {
     car.add(strut);
   }
 
-  // Arka stop lambaları (Parlayan kırmızı)
   const tailMat = new THREE.MeshBasicMaterial({ color: 0xff1133 });
   for (const tx of [-0.72, 0.72]) {
     const t = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.16, 0.12), tailMat);
@@ -190,7 +174,6 @@ function buildSportCar() {
     car.add(t);
   }
 
-  // Nitro Egzoz Alevleri
   const flameGeo = new THREE.ConeGeometry(0.18, 1.2, 8);
   flameGeo.rotateX(Math.PI / 2);
   const flameMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.9 });
@@ -204,12 +187,10 @@ function buildSportCar() {
   flameR.visible = false;
   car.add(flameR);
 
-  // Neon alt aydınlatma
   underGlow = new THREE.PointLight(0xff2a85, 2.8, 9);
   underGlow.position.set(0, 0.25, 0.2);
   car.add(underGlow);
 
-  // Tekerlekler + Jantlar
   const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.36, 16);
   wheelGeo.rotateZ(Math.PI / 2);
   const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.85 });
@@ -232,7 +213,6 @@ function buildSportCar() {
 buildSportCar();
 if (statusEl) statusEl.textContent = 'Hazır';
 
-// Trafik Arabaları
 function createTrafficCar(colorHex) {
   const g = new THREE.Group();
   const body = new THREE.Mesh(
@@ -268,20 +248,6 @@ for (let i = 0; i < 6; i++) {
   obstacles.push(car);
 }
 
-// Opsiyonel GLB yükleyici (İleride gerçek 3D dosya eklersen otomatik değiştirir)
-const loader = new GLTFLoader();
-loader.load('./assets/cars/player.glb', (gltf) => {
-  const car = gltf.scene;
-  const box = new THREE.Box3().setFromObject(car);
-  const size = box.getSize(new THREE.Vector3());
-  car.scale.setScalar(4.4 / (Math.max(size.x, size.y, size.z) || 1));
-  box.setFromObject(car);
-  car.position.y = -box.min.y;
-  playerPivot.clear();
-  playerPivot.add(car);
-}, undefined, () => {});
-
-// Kontroller
 const input = { left: false, right: false, nitro: false };
 const bind = (id, keyName) => {
   const el = document.getElementById(id);
@@ -355,10 +321,8 @@ function loop() {
     speed += (targetSpeed - speed) * 0.045;
     score += speed * (boosting ? 0.02 : 0.01);
 
-    // Asfalt dokusunu hızla kaydır
     roadTex.offset.y -= speed * 0.00055;
 
-    // Sokak lambaları ve binaları kaydır
     for (const p of roadProps) {
       p.position.z += speed * 0.016;
       if (p.position.z > 18) p.position.z -= 352;
@@ -368,7 +332,6 @@ function loop() {
       if (b.position.z > 30) b.position.z = -240 - Math.random() * 60;
     }
 
-    // Egzoz alevi & kamera sarsıntısı
     if (flameL && flameR) {
       flameL.visible = boosting;
       flameR.visible = boosting;
@@ -381,14 +344,12 @@ function loop() {
     }
     if (underGlow) underGlow.color.setHex(boosting ? 0x00e5ff : 0xff2a85);
 
-    // Araç hareketi
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     playerPivot.position.x += dir * (boosting ? 0.28 : 0.22);
     playerPivot.position.x = Math.max(-7.2, Math.min(7.2, playerPivot.position.x));
     playerPivot.rotation.y += (-dir * 0.16 - playerPivot.rotation.y) * 0.2;
     playerPivot.rotation.z += (-dir * 0.08 - playerPivot.rotation.z) * 0.2;
 
-    // Trafik arabaları
     for (const m of obstacles) {
       m.position.z += speed * 0.011;
       if (m.position.z > 15) {
