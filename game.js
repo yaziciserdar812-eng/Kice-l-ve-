@@ -13,45 +13,43 @@ const subText = document.getElementById('subText');
 const startBtn = document.getElementById('startBtn');
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x03060f);
-scene.fog = new THREE.FogExp2(0x050a18, 0.0068);
+scene.background = new THREE.Color(0x03050d);
+scene.fog = new THREE.FogExp2(0x060b1c, 0.0065);
 
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.2, 560);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.25;
+renderer.toneMappingExposure = 1.28;
 document.body.appendChild(renderer.domElement);
 
-// Sinematik Bloom (Neon & Stop lambası parlaması)
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(innerWidth, innerHeight),
-  0.55, // strength
-  0.4,  // radius
-  0.72  // threshold
+  0.62,
+  0.42,
+  0.68
 );
 composer.addPass(bloomPass);
 
-// Işıklar
-scene.add(new THREE.HemisphereLight(0x88b4ff, 0x0b0f1e, 1.15));
-const moonLight = new THREE.DirectionalLight(0xdceaff, 2.0);
+scene.add(new THREE.HemisphereLight(0x88b8ff, 0x090d1a, 1.2));
+const moonLight = new THREE.DirectionalLight(0xe4f0ff, 2.2);
 moonLight.position.set(18, 52, 24);
 scene.add(moonLight);
 
-// Yıldızlı Gökyüzü
+// Yıldızlar
 const starGeo = new THREE.BufferGeometry();
 const starPos = [];
 for (let i = 0; i < 1100; i++) {
   starPos.push((Math.random() - 0.5) * 480, 22 + Math.random() * 145, -35 - Math.random() * 360);
 }
 starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xe6f2ff, size: 1.0 })));
+scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xeaf4ff, size: 1.0 })));
 
-// Hız / Yağmur Çizgileri
-const rainCount = 260;
+// Hız / yağmur çizgileri
+const rainCount = 280;
 const rainGeo = new THREE.BufferGeometry();
 const rainPos = new Float32Array(rainCount * 3);
 for (let i = 0; i < rainCount; i++) {
@@ -62,60 +60,54 @@ for (let i = 0; i < rainCount; i++) {
 rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
 const rainLines = new THREE.Points(
   rainGeo,
-  new THREE.PointsMaterial({ color: 0xaad8ff, size: 0.22, transparent: true, opacity: 0.55 })
+  new THREE.PointsMaterial({ color: 0xb8e2ff, size: 0.2, transparent: true, opacity: 0.5 })
 );
 scene.add(rainLines);
 
 const world = new THREE.Group();
 scene.add(world);
-
 const playerPivot = new THREE.Group();
 scene.add(playerPivot);
 
-// 1024x1024 Yüksek Çözünürlüklü Islak Asfalt
+// HD Islak Asfalt
 function createHDAsphalt() {
   const c = document.createElement('canvas');
   c.width = 1024;
   c.height = 1024;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#0e121c';
+  ctx.fillStyle = '#0d111a';
   ctx.fillRect(0, 0, 1024, 1024);
 
-  // İnce gerçekçi asfalt greni
   for (let i = 0; i < 24000; i++) {
     const x = Math.random() * 1024;
     const y = Math.random() * 1024;
-    const v = 14 + Math.floor(Math.random() * 26);
+    const v = 13 + Math.floor(Math.random() * 24);
     ctx.fillStyle = `rgb(${v},${v + 2},${v + 7})`;
     ctx.fillRect(x, y, 2, 2);
   }
 
-  // Lastik izi koyuluğu (orta şeritler)
-  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.fillRect(140, 0, 110, 1024);
   ctx.fillRect(457, 0, 110, 1024);
   ctx.fillRect(774, 0, 110, 1024);
 
-  // Neon ıslak zemin yansımaları
-  const gL = ctx.createLinearGradient(0, 0, 190, 0);
-  gL.addColorStop(0, 'rgba(0,229,255,0.42)');
-  gL.addColorStop(1, 'rgba(0,229,255,0)');
+  const gL = ctx.createLinearGradient(0, 0, 195, 0);
+  gL.addColorStop(0, 'rgba(0,235,255,0.45)');
+  gL.addColorStop(1, 'rgba(0,235,255,0)');
   ctx.fillStyle = gL;
-  ctx.fillRect(0, 0, 190, 1024);
+  ctx.fillRect(0, 0, 195, 1024);
 
-  const gR = ctx.createLinearGradient(1024, 0, 834, 0);
-  gR.addColorStop(0, 'rgba(255,42,133,0.42)');
+  const gR = ctx.createLinearGradient(1024, 0, 829, 0);
+  gR.addColorStop(0, 'rgba(255,42,133,0.45)');
   gR.addColorStop(1, 'rgba(255,42,133,0)');
   ctx.fillStyle = gR;
-  ctx.fillRect(834, 0, 190, 1024);
+  ctx.fillRect(829, 0, 195, 1024);
 
-  // Keskin kenar şeritleri
   ctx.fillStyle = '#00f0ff';
   ctx.fillRect(24, 0, 14, 1024);
   ctx.fillStyle = '#ff2a85';
   ctx.fillRect(986, 0, 14, 1024);
 
-  // Şerit çizgileri
   ctx.fillStyle = 'rgba(240,248,255,0.9)';
   for (let y = 0; y < 1024; y += 256) {
     ctx.fillRect(344, y + 36, 12, 130);
@@ -133,13 +125,12 @@ function createHDAsphalt() {
 const roadTex = createHDAsphalt();
 const road = new THREE.Mesh(
   new THREE.PlaneGeometry(18.4, 380),
-  new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.18, metalness: 0.55 })
+  new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.16, metalness: 0.6 })
 );
 road.rotation.x = -Math.PI / 2;
 road.position.set(0, 0, -150);
 world.add(road);
 
-// Bariyerler
 const barrierGeo = new THREE.BoxGeometry(0.5, 0.9, 380);
 const barrierMat = new THREE.MeshStandardMaterial({ color: 0x262f47, metalness: 0.8, roughness: 0.25 });
 for (const bx of [-9.45, 9.45]) {
@@ -174,7 +165,7 @@ for (let i = 0; i < 16; i++) {
   }
 }
 
-// Pencereli HD Gece Binaları
+// Binalar
 function createBuildingTexture(accent) {
   const c = document.createElement('canvas');
   c.width = 512;
@@ -186,8 +177,7 @@ function createBuildingTexture(accent) {
   for (let y = 24; y < 990; y += 36) {
     for (let x = 20; x < 480; x += 38) {
       if (Math.random() < 0.45) {
-        const isNeon = Math.random() < 0.18;
-        ctx.fillStyle = isNeon ? accent : 'rgba(255, 228, 175, 0.78)';
+        ctx.fillStyle = Math.random() < 0.18 ? accent : 'rgba(255, 228, 175, 0.78)';
         ctx.fillRect(x, y, 18, 14);
       }
     }
@@ -221,161 +211,175 @@ for (let i = 0; i < 30; i++) {
   buildings.push(b);
 }
 
-// Eğimli, Detaylı Spor Araba (Kutu yerine aerodinamik gövde)
+// NFS Tarzı Kavisli Spor Araba (Kutu kabin yok)
 let flameL, flameR, underGlow, tailStripMat;
-function buildHDCar() {
+function buildNFSCar() {
   const car = new THREE.Group();
 
   const paintMat = new THREE.MeshPhysicalMaterial({
-    color: 0xd9044d,
-    metalness: 0.75,
-    roughness: 0.16,
+    color: 0xe1064c,
+    metalness: 0.82,
+    roughness: 0.14,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.08
+    clearcoatRoughness: 0.06
   });
-  const carbonMat = new THREE.MeshStandardMaterial({ color: 0x10131c, metalness: 0.85, roughness: 0.28 });
+  const carbonMat = new THREE.MeshStandardMaterial({ color: 0x0d1018, metalness: 0.88, roughness: 0.25 });
   const glassMat = new THREE.MeshPhysicalMaterial({
-    color: 0x060b18,
-    metalness: 0.9,
-    roughness: 0.05,
+    color: 0x050a16,
+    metalness: 0.95,
+    roughness: 0.04,
     clearcoat: 1.0
   });
+  const caliperMat = new THREE.MeshStandardMaterial({ color: 0xffc300, metalness: 0.7, roughness: 0.25 });
 
-  // Aerodinamik yan profil (Extrude)
+  // Kavisli yan silüet (Bezier eğrileriyle)
   const shape = new THREE.Shape();
-  shape.moveTo(-2.35, 0.28);
-  shape.lineTo(2.3, 0.28);
-  shape.lineTo(2.22, 0.78);
-  shape.lineTo(1.2, 0.95);
-  shape.lineTo(0.45, 1.38);
-  shape.lineTo(-0.95, 1.35);
-  shape.lineTo(-1.85, 0.88);
-  shape.lineTo(-2.32, 0.65);
+  shape.moveTo(-2.38, 0.26);
+  shape.quadraticCurveTo(-2.42, 0.62, -1.9, 0.78);
+  shape.bezierCurveTo(-1.35, 0.86, -0.95, 1.24, -0.35, 1.26);
+  shape.bezierCurveTo(0.32, 1.27, 0.76, 0.92, 1.38, 0.82);
+  shape.quadraticCurveTo(2.05, 0.72, 2.34, 0.45);
+  shape.lineTo(2.26, 0.26);
   shape.closePath();
 
   const bodyGeo = new THREE.ExtrudeGeometry(shape, {
-    depth: 2.04,
+    depth: 1.98,
     bevelEnabled: true,
-    bevelThickness: 0.12,
-    bevelSize: 0.1,
-    bevelSegments: 4
+    bevelThickness: 0.16,
+    bevelSize: 0.14,
+    bevelSegments: 6
   });
   bodyGeo.center();
   bodyGeo.rotateY(Math.PI / 2);
+  const body = new THREE.Mesh(bodyGeo, paintMat);
+  body.position.set(0, 0.72, 0);
+  car.add(body);
 
-  const bodyMesh = new THREE.Mesh(bodyGeo, paintMat);
-  bodyMesh.position.set(0, 0.82, 0);
-  car.add(bodyMesh);
+  // Kavisli fastback cam tavanı (ayrı kutu değil, gövdeye gömülü)
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(1.06, 20, 14), glassMat);
+  canopy.scale.set(0.84, 0.34, 1.52);
+  canopy.position.set(0, 1.18, 0.14);
+  car.add(canopy);
 
-  // Arka cam & yan cam şeridi
-  const cabinGlass = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.36, 1.85), glassMat);
-  cabinGlass.position.set(0, 1.18, 0.18);
-  car.add(cabinGlass);
+  // Karbon tavan şeridi
+  const roofStrip = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.06, 1.05), carbonMat);
+  roofStrip.position.set(0, 1.48, 0.18);
+  car.add(roofStrip);
 
-  // Karbon tavan
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.08, 1.25), carbonMat);
-  roof.position.set(0, 1.41, 0.22);
-  car.add(roof);
+  // Ön splitter & yan marşpiyel (NFS bodykit)
+  const splitter = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.08, 0.55), carbonMat);
+  splitter.position.set(0, 0.25, -2.35);
+  car.add(splitter);
 
-  // Geniş arka difüzör
-  const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.26, 0.2), carbonMat);
-  diffuser.position.set(0, 0.38, 2.38);
+  for (const sx of [-1.14, 1.14]) {
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 2.65), carbonMat);
+    skirt.position.set(sx, 0.32, 0.02);
+    car.add(skirt);
+  }
+
+  // Geniş arka difüzör + çift egzoz
+  const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.24, 0.28), carbonMat);
+  diffuser.position.set(0, 0.34, 2.38);
   car.add(diffuser);
 
-  // Tam genişlik LED stop şeridi (Bloom ile parlar)
-  tailStripMat = new THREE.MeshBasicMaterial({ color: 0xff1144 });
-  const tailStrip = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.1, 0.08), tailStripMat);
-  tailStrip.position.set(0, 0.82, 2.4);
+  const pipeGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.35, 10);
+  pipeGeo.rotateX(Math.PI / 2);
+  for (const px of [-0.58, 0.58]) {
+    const pipe = new THREE.Mesh(pipeGeo, new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.95, roughness: 0.15 }));
+    pipe.position.set(px, 0.34, 2.52);
+    car.add(pipe);
+  }
+
+  // İnce agresif LED stop şeridi
+  tailStripMat = new THREE.MeshBasicMaterial({ color: 0xff1648 });
+  const tailStrip = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.08, 0.08), tailStripMat);
+  tailStrip.position.set(0, 0.78, 2.42);
   car.add(tailStrip);
 
-  // Karbon Spoiler
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.08, 0.48), carbonMat);
-  wing.position.set(0, 1.38, 2.08);
+  // GT Spoiler (kavisli ayaklar)
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.065, 0.44), carbonMat);
+  wing.position.set(0, 1.24, 2.08);
+  wing.rotation.x = -0.12;
   car.add(wing);
-  for (const sx of [-0.72, 0.72]) {
-    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.48, 0.22), carbonMat);
-    strut.position.set(sx, 1.12, 2.05);
+  for (const sx of [-0.74, 0.74]) {
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.38, 0.22), carbonMat);
+    strut.position.set(sx, 1.02, 2.05);
     car.add(strut);
   }
 
   // Gerçekçi SpotLight far ışığı (üçgen koni yok)
-  const headLightL = new THREE.SpotLight(0xdff5ff, 8, 55, 0.52, 0.75, 1.2);
-  headLightL.position.set(-0.7, 0.75, -2.2);
-  headLightL.target.position.set(-0.7, 0.0, -24);
-  car.add(headLightL);
-  car.add(headLightL.target);
+  for (const hx of [-0.72, 0.72]) {
+    const spot = new THREE.SpotLight(0xe6f8ff, 9, 58, 0.52, 0.78, 1.2);
+    spot.position.set(hx, 0.72, -2.25);
+    spot.target.position.set(hx, 0, -26);
+    car.add(spot);
+    car.add(spot.target);
+  }
 
-  const headLightR = new THREE.SpotLight(0xdff5ff, 8, 55, 0.52, 0.75, 1.2);
-  headLightR.position.set(0.7, 0.75, -2.2);
-  headLightR.target.position.set(0.7, 0.0, -24);
-  car.add(headLightR);
-  car.add(headLightR.target);
-
-  // Egzoz alevleri
-  const flameGeo = new THREE.ConeGeometry(0.16, 1.25, 10);
+  // Nitro alevleri
+  const flameGeo = new THREE.ConeGeometry(0.15, 1.3, 10);
   flameGeo.rotateX(Math.PI / 2);
   const flameMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.95 });
   flameL = new THREE.Mesh(flameGeo, flameMat);
-  flameL.position.set(-0.58, 0.36, 3.0);
+  flameL.position.set(-0.58, 0.34, 3.02);
   flameL.visible = false;
   car.add(flameL);
 
   flameR = new THREE.Mesh(flameGeo, flameMat);
-  flameR.position.set(0.58, 0.36, 3.0);
+  flameR.position.set(0.58, 0.34, 3.02);
   flameR.visible = false;
   car.add(flameR);
 
   // Neon alt aydınlatma
-  underGlow = new THREE.PointLight(0xff2a85, 3.8, 10);
-  underGlow.position.set(0, 0.25, 0.2);
+  underGlow = new THREE.PointLight(0xff2a85, 4.2, 11);
+  underGlow.position.set(0, 0.24, 0.15);
   car.add(underGlow);
 
-  // Tekerlekler + Spor Jantlar
-  const wheelGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.38, 22);
-  wheelGeo.rotateZ(Math.PI / 2);
-  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0e0e0e, roughness: 0.85 });
-  const rimGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.4, 12);
+  // Spor tekerlek + kaliper + jant
+  const tireGeo = new THREE.CylinderGeometry(0.43, 0.43, 0.38, 24);
+  tireGeo.rotateZ(Math.PI / 2);
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x0d0d0d, roughness: 0.85 });
+  const rimGeo = new THREE.CylinderGeometry(0.29, 0.29, 0.4, 14);
   rimGeo.rotateZ(Math.PI / 2);
-  const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.95, roughness: 0.12 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.95, roughness: 0.1 });
+  const caliperGeo = new THREE.BoxGeometry(0.42, 0.14, 0.12);
 
-  for (const [x, z] of [[-1.14, 1.44], [1.14, 1.44], [-1.14, -1.42], [1.14, -1.42]]) {
-    const w = new THREE.Mesh(wheelGeo, wheelMat);
-    w.position.set(x, 0.44, z);
-    car.add(w);
-    const r = new THREE.Mesh(rimGeo, rimMat);
-    r.position.set(x, 0.44, z);
-    car.add(r);
+  for (const [x, z] of [[-1.15, 1.44], [1.15, 1.44], [-1.15, -1.42], [1.15, -1.42]]) {
+    const tire = new THREE.Mesh(tireGeo, tireMat);
+    tire.position.set(x, 0.43, z);
+    car.add(tire);
+    const rim = new THREE.Mesh(rimGeo, rimMat);
+    rim.position.set(x, 0.43, z);
+    car.add(rim);
+    const cal = new THREE.Mesh(caliperGeo, caliperMat);
+    cal.position.set(x, 0.43, z - 0.1);
+    car.add(cal);
   }
 
   playerPivot.add(car);
 }
 
-buildHDCar();
+buildNFSCar();
 if (statusEl) statusEl.textContent = 'Hazır';
 
-// Daha detaylı trafik araçları
+// Trafik araçları (daha yuvarlatılmış, kutu gibi değil)
 function createTrafficCar(colorHex) {
   const g = new THREE.Group();
   const body = new THREE.Mesh(
-    new THREE.BoxGeometry(2.05, 0.68, 4.35),
-    new THREE.MeshPhysicalMaterial({ color: colorHex, metalness: 0.7, roughness: 0.2, clearcoat: 0.8 })
+    new THREE.BoxGeometry(2.04, 0.56, 4.35),
+    new THREE.MeshPhysicalMaterial({ color: colorHex, metalness: 0.72, roughness: 0.18, clearcoat: 0.85 })
   );
-  body.position.y = 0.62;
+  body.position.y = 0.58;
   g.add(body);
 
-  const cab = new THREE.Mesh(
-    new THREE.BoxGeometry(1.62, 0.48, 2.15),
-    new THREE.MeshStandardMaterial({ color: 0x080d1a, metalness: 0.9, roughness: 0.08 })
-  );
-  cab.position.set(0, 1.15, 0.1);
-  g.add(cab);
+  const roof = new THREE.Mesh(new THREE.SphereGeometry(1.02, 16, 12), new THREE.MeshStandardMaterial({ color: 0x070c18, metalness: 0.92, roughness: 0.08 }));
+  roof.scale.set(0.82, 0.34, 1.25);
+  roof.position.set(0, 1.04, 0.1);
+  g.add(roof);
 
-  const tailStrip = new THREE.Mesh(
-    new THREE.BoxGeometry(1.72, 0.12, 0.08),
-    new THREE.MeshBasicMaterial({ color: 0xff2244 })
-  );
-  tailStrip.position.set(0, 0.68, 2.19);
-  g.add(tailStrip);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.1, 0.08), new THREE.MeshBasicMaterial({ color: 0xff2244 }));
+  tail.position.set(0, 0.66, 2.19);
+  g.add(tail);
   return g;
 }
 
@@ -461,13 +465,12 @@ function loop() {
     const boosting = input.nitro && nitro > 1;
     nitro = boosting ? Math.max(0, nitro - 0.68) : Math.min(100, nitro + 0.25);
 
-    const targetSpeed = boosting ? 310 : 175;
+    const targetSpeed = boosting ? 315 : 178;
     speed += (targetSpeed - speed) * 0.048;
     score += speed * (boosting ? 0.022 : 0.011);
 
     roadTex.offset.y -= speed * 0.0006;
 
-    // Yağmur / hız çizgisi akışı
     const rp = rainGeo.attributes.position.array;
     for (let i = 0; i < rainCount; i++) {
       rp[i * 3 + 2] += speed * 0.022;
@@ -495,7 +498,7 @@ function loop() {
       }
     }
     if (underGlow) underGlow.color.setHex(boosting ? 0x00f0ff : 0xff2a85);
-    if (tailStripMat) tailStripMat.color.setHex(boosting ? 0xff4d6d : 0xff1144);
+    if (tailStripMat) tailStripMat.color.setHex(boosting ? 0xff4d6d : 0xff1648);
 
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     playerPivot.position.x += dir * (boosting ? 0.29 : 0.23);
@@ -520,7 +523,7 @@ function loop() {
       }
     }
 
-    camera.fov += ((boosting ? 78 : 60) - camera.fov) * 0.09;
+    camera.fov += ((boosting ? 79 : 60) - camera.fov) * 0.09;
     camera.updateProjectionMatrix();
   } else {
     speed *= 0.92;
@@ -534,13 +537,14 @@ function loop() {
   if (scoreEl) scoreEl.textContent = Math.floor(score);
   if (nitroBar) nitroBar.style.width = nitro + '%';
 
+  // NFS chase cam (daha alçak ve dinamik)
   const targetCam = new THREE.Vector3(
-    playerPivot.position.x * 0.72 + (Math.random() - 0.5) * shake,
-    3.4 + (Math.random() - 0.5) * shake,
-    8.9
+    playerPivot.position.x * 0.76 + (Math.random() - 0.5) * shake,
+    2.95 + (Math.random() - 0.5) * shake,
+    8.3
   );
-  camera.position.lerp(targetCam, 0.14);
-  camera.lookAt(playerPivot.position.x * 0.45, 1.25, -24);
+  camera.position.lerp(targetCam, 0.15);
+  camera.lookAt(playerPivot.position.x * 0.48, 1.12, -26);
 
   composer.render();
 }
