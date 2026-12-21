@@ -1,96 +1,116 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>MEDUSA: MIDNIGHT</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Medusa Midnight</title>
   <style>
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-    body { margin: 0; overflow: hidden; background: #05070d; font-family: system-ui, sans-serif; color: #fff; touch-action: none; }
-    #hud {
-      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 6;
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none;
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #040712; font-family: system-ui, -apple-system, sans-serif; color: #fff; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    .hud-top {
+      position: fixed; top: 14px; left: 14px; right: 14px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; z-index: 10;
     }
-    .card {
-      background: rgba(6, 10, 18, 0.72); border: 1px solid rgba(255,255,255,0.16);
-      backdrop-filter: blur(10px); padding: 8px 12px; border-radius: 12px;
-      font-variant-numeric: tabular-nums;
+    .panel {
+      background: rgba(9, 14, 30, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      border-radius: 14px; padding: 10px 14px; min-width: 112px;
     }
-    .lbl { font-size: 9px; letter-spacing: 1.4px; color: #9db2ce; }
-    .num { font-size: 16px; font-weight: 900; }
-    #speedBox {
-      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
-      z-index: 6; text-align: center; pointer-events: none;
+    .label { font-size: 10px; letter-spacing: 1px; opacity: 0.7; text-transform: uppercase; }
+    .val { font-size: 18px; font-weight: 800; line-height: 1.15; }
+    .sub { font-size: 11px; opacity: 0.8; margin-top: 2px; }
+    .right { text-align: right; }
+
+    .controls {
+      position: fixed; left: 14px; right: 14px; bottom: 18px;
+      display: flex; justify-content: space-between; align-items: flex-end;
+      z-index: 10; pointer-events: none;
     }
-    #speed { font-size: 36px; font-weight: 900; line-height: 1; text-shadow: 0 0 18px rgba(0,229,255,0.45); }
-    #nitroWrap { width: 150px; height: 7px; background: rgba(255,255,255,0.15); border-radius: 99px; overflow: hidden; margin: 6px auto 0; }
-    #nitroBar { width: 100%; height: 100%; background: linear-gradient(90deg, #00e5ff, #ff2a85); transition: width 0.06s; }
-    #pad {
-      position: fixed; bottom: 18px; left: 14px; right: 14px; z-index: 7;
-      display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
-    }
-    .group { display: flex; gap: 10px; pointer-events: auto; }
+    .steer { display: flex; gap: 10px; pointer-events: auto; }
     .btn {
-      width: 66px; height: 66px; border-radius: 18px;
-      background: rgba(10,15,28,0.68); border: 1px solid rgba(255,255,255,0.22);
-      color: #fff; font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+      width: 72px; height: 72px; border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(12, 18, 38, 0.78);
+      color: #fff; font-size: 24px; font-weight: 800;
+      display: grid; place-items: center; user-select: none;
     }
-    .btn:active { transform: scale(0.94); background: rgba(0,229,255,0.25); }
-    #nitroBtn {
-      width: 78px; height: 78px; border-radius: 50%;
-      border-color: #ff2a85; color: #ff9bc7; font-size: 12px; letter-spacing: 1px;
-      box-shadow: 0 0 24px rgba(255,42,133,0.38);
+    .center-hud { text-align: center; pointer-events: none; min-width: 120px; }
+    .speed { font-size: 36px; font-weight: 900; line-height: 1; }
+    .unit { font-size: 11px; letter-spacing: 1.5px; opacity: 0.75; }
+    .nitro-wrap {
+      width: 130px; height: 8px; border-radius: 99px;
+      background: rgba(255,255,255,0.16); overflow: hidden; margin: 6px auto 0;
     }
+    #nitroBar {
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, #00e5ff, #ff2a85);
+    }
+    .nitro-btn {
+      width: 92px; height: 92px; border-radius: 999px;
+      border: 2px solid rgba(255, 42, 133, 0.75);
+      background: rgba(25, 10, 35, 0.84);
+      color: #fff; font-size: 13px; font-weight: 900; letter-spacing: 1px;
+      pointer-events: auto; user-select: none;
+    }
+
     #overlay {
       position: fixed; inset: 0; z-index: 20;
-      background: radial-gradient(circle at center, rgba(12,18,34,0.88), rgba(4,6,12,0.96));
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; padding: 24px;
+      display: grid; place-items: center;
+      background: rgba(4, 7, 18, 0.72); backdrop-filter: blur(6px);
     }
-    #overlay h1 { margin: 0; font-size: 32px; letter-spacing: 3px; font-weight: 900; }
-    #overlay p { color: #a7b8d8; font-size: 14px; max-width: 340px; margin: 10px 0 20px; }
+    #overlay.hidden { display: none; }
+    .card {
+      width: min(90vw, 360px); padding: 24px; border-radius: 22px;
+      background: rgba(12, 18, 38, 0.94);
+      border: 1px solid rgba(255,255,255,0.16); text-align: center;
+    }
+    .card h1 { font-size: 24px; margin-bottom: 8px; }
+    .card p { font-size: 14px; opacity: 0.85; margin-bottom: 18px; }
     #startBtn {
-      padding: 13px 38px; border: none; border-radius: 99px; font-size: 16px; font-weight: 900;
-      background: linear-gradient(135deg, #00e5ff, #ff2a85); color: #05070d; cursor: pointer;
+      width: 100%; padding: 14px; border: 0; border-radius: 14px;
+      background: linear-gradient(90deg, #ff2a85, #00e5ff);
+      color: #050814; font-size: 15px; font-weight: 900; cursor: pointer;
     }
-    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <div id="hud">
-    <div class="card">
-      <div class="lbl">DURUM</div>
-      <div class="num" id="status">Yükleniyor...</div>
-      <div class="lbl" style="margin-top:4px;">SKOR: <span id="score">0</span></div>
+  <div class="hud-top">
+    <div class="panel">
+      <div class="label">DURUM</div>
+      <div class="val" id="status">Yükleniyor</div>
+      <div class="sub">SKOR: <span id="score">0</span></div>
     </div>
-    <div class="card" style="text-align:right;">
-      <div class="lbl">REKOR</div>
-      <div class="num" id="best">0</div>
+    <div class="panel right">
+      <div class="label">REKOR</div>
+      <div class="val" id="best">0</div>
     </div>
   </div>
 
-  <div id="speedBox">
-    <div id="speed">0</div>
-    <div class="lbl">KM/H</div>
-    <div id="nitroWrap"><div id="nitroBar"></div></div>
-  </div>
-
-  <div id="pad">
-    <div class="group">
-      <div class="btn" id="leftBtn">◀</div>
-      <div class="btn" id="rightBtn">▶</div>
+  <div class="controls">
+    <div class="steer">
+      <button class="btn" id="leftBtn" type="button">◀</button>
+      <button class="btn" id="rightBtn" type="button">▶</button>
     </div>
-    <div class="group">
-      <div class="btn" id="nitroBtn">NITRO</div>
+    <div class="center-hud">
+      <div class="speed" id="speed">0</div>
+      <div class="unit">KM/H</div>
+      <div class="nitro-wrap"><div id="nitroBar"></div></div>
     </div>
+    <button class="nitro-btn" id="nitroBtn" type="button">NITRO</button>
   </div>
 
   <div id="overlay">
-    <h1>MEDUSA: MIDNIGHT</h1>
-    <p id="subText">Modeller yüklendiğinde yarışa başla. Sağ/sol ile drift yap, Nitro ile hızlan.</p>
-    <button id="startBtn">BAŞLA</button>
+    <div class="card">
+      <h1>MEDUSA MIDNIGHT</h1>
+      <p id="subText">Şeritlerde ak, trafiği sıyır, nitroyla uç.</p>
+      <button id="startBtn" type="button">BAŞLA</button>
+    </div>
   </div>
 
-  <script type="module" src="./game.js"></script>
+  <script type="module" src="./game.js?v=202612212305"></script>
 </body>
 </html>
